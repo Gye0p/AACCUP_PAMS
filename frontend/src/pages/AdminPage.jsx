@@ -6,6 +6,7 @@ import {
   deleteInternalAccreditorAssignment,
   fetchCycles,
   fetchInternalAccreditorAssignments,
+  fetchAreaAssignments,
   fetchPrograms,
   fetchUsers,
   fetchAreas,
@@ -78,15 +79,18 @@ export default function AdminPage() {
     })
   }
 
-  const standardAreas = areas.filter(area =>
-    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'].includes(area.areaNumber)
-  )
   const selectedProgram = programs?.find(program => program['@id'] === form.program)
   const accreditationLevel = selectedProgram?.accreditationLevel
-  const level3MandatoryNumbers = form.programType === 'graduate' ? ['III', 'V'] : ['III', 'VI']
-  const optionalAreas = standardAreas.filter(area =>
-    !level3MandatoryNumbers.includes(area.areaNumber)
-  )
+  const level3OptionalCodes = form.programType === 'graduate'
+    ? ['STANDARD_VI', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+    : ['STANDARD_V', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+  const level3Labels = {
+    STANDARD_V: 'Area V — Research',
+    STANDARD_VI: 'Area VI — Extension',
+    STANDARD_VII: 'Area VII — Library',
+    STANDARD_II: 'Area II — Faculty Development',
+  }
+  const optionalAreas = areas.filter(area => level3OptionalCodes.includes(area.code))
   const toggleOptionalArea = (areaId) => {
     setForm(previous => {
       const selected = previous.optionalAreaIds.includes(areaId)
@@ -201,9 +205,12 @@ export default function AdminPage() {
                               className="mt-0.5 accent-[#76ff03]"
                             />
                             <span>
-                              <strong className="text-[#76ff03]">Area {area.areaNumber}</strong>
-                              {' — '}
-                              {area.name}
+                              {level3Labels[area.code]
+                                ? <strong className="text-[#76ff03]">{level3Labels[area.code]}</strong>
+                                : <>
+                                    <strong className="text-[#76ff03]">{area.name}</strong>
+                                  </>
+                              }
                             </span>
                           </label>
                         ))}
@@ -317,6 +324,7 @@ function InternalAccreditorAssignmentPanel() {
   const qc = useQueryClient()
   const [internalAccreditor, setInternalAccreditor] = useState('')
   const [program, setProgram] = useState('')
+  const [areaAssignment, setAreaAssignment] = useState('')
   const [error, setError] = useState('')
   const [resetUser, setResetUser] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -324,16 +332,22 @@ function InternalAccreditorAssignmentPanel() {
 
   const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: fetchUsers })
   const { data: programs = [] } = useQuery({ queryKey: ['programs'], queryFn: fetchPrograms })
+  const { data: areaAssignments = [] } = useQuery({ queryKey: ['area-assignments'], queryFn: fetchAreaAssignments })
   const { data: assignments = [], isLoading } = useQuery({
     queryKey: ['internal-accreditor-assignments'],
     queryFn: fetchInternalAccreditorAssignments,
   })
 
   const createMutation = useMutation({
-    mutationFn: () => createInternalAccreditorAssignment({ internalAccreditor, program }),
+    mutationFn: () => createInternalAccreditorAssignment({
+      internalAccreditor,
+      program,
+      areaAssignment,
+    }),
     onSuccess: () => {
       setInternalAccreditor('')
       setProgram('')
+      setAreaAssignment('')
       setError('')
       qc.invalidateQueries({ queryKey: ['internal-accreditor-assignments'] })
     },
@@ -371,7 +385,7 @@ function InternalAccreditorAssignmentPanel() {
         Assign Internal Accreditor
       </h2>
       <p className="text-[12px] text-[#6b6b6b] mb-4">
-        Assign one IA to the whole program. The IA will review all areas in that program.
+        Assign an IA to a specific accreditation area in a program.
       </p>
 
       {error && <p className="text-[12px] text-[#f87171] mb-3">{error}</p>}
@@ -399,12 +413,32 @@ function InternalAccreditorAssignmentPanel() {
             </option>
           ))}
         </select>
+        <select
+          value={areaAssignment}
+          onChange={event => setAreaAssignment(event.target.value)}
+          required
+          className="form-select w-full"
+        >
+          <option value="">Select accreditation area</option>
+          {areaAssignments
+            .filter(assignment => !program || assignment.cycle?.program?.['@id'] === program)
+            .map(assignment => (
+              <option
+                key={assignment.id}
+                value={assignment['@id'] || `/api/area_assignments/${assignment.id}`}
+              >
+                {assignment.cycle?.program?.code} - {assignment.area?.framework === 'LEVEL_IV'
+                  ? `Outcome Area ${assignment.area.areaNumber?.replace('IV-', '')}`
+                  : `Area ${assignment.area?.areaNumber}`} - {assignment.area?.name}
+              </option>
+            ))}
+        </select>
         <button
           type="submit"
           disabled={createMutation.isPending}
           className="w-full bg-[#76ff03] hover:bg-[#65e000] text-[#121212] font-semibold text-[13px] px-4 py-2.5 rounded disabled:opacity-50"
         >
-          {createMutation.isPending ? 'Assigning...' : 'Assign Program'}
+          {createMutation.isPending ? 'Assigning...' : 'Assign Area'}
         </button>
       </form>
 
@@ -414,6 +448,11 @@ function InternalAccreditorAssignmentPanel() {
             <div key={assignment.id} className="flex items-center justify-between gap-2 text-[11px] text-[#8a8a8a]">
               <span>
                 {assignment.internalAccreditor?.email} - {assignment.program?.code || assignment.program?.name}
+                {assignment.areaAssignment?.area
+                  ? ` - ${assignment.areaAssignment.area.framework === 'LEVEL_IV'
+                      ? `Outcome Area ${assignment.areaAssignment.area.areaNumber?.replace('IV-', '')}`
+                      : `Area ${assignment.areaAssignment.area.areaNumber}`}`
+                  : ''}
               </span>
               <button
                 type="button"

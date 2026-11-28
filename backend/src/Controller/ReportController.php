@@ -41,8 +41,22 @@ class ReportController extends AbstractController
         $this->entityManager->flush();
 
         // 2. Render Twig template to HTML
+        $areaAssignments = $cycle->getAreaAssignments()->toArray();
+        usort($areaAssignments, static function ($left, $right): int {
+            $leftArea = $left->getArea();
+            $rightArea = $right->getArea();
+            $frameworkComparison = strcmp(
+                $leftArea?->getFramework() ?? '',
+                $rightArea?->getFramework() ?? ''
+            );
+            if ($frameworkComparison !== 0) {
+                return $frameworkComparison;
+            }
+            return ($leftArea?->getSortOrder() ?? 0) <=> ($rightArea?->getSortOrder() ?? 0);
+        });
         $html = $this->renderView('report/cycle_report.html.twig', [
             'cycle' => $cycle,
+            'areaAssignments' => $areaAssignments,
             'generatedAt' => clone $report->getGeneratedAt(),
             'generatedBy' => $this->getUser(),
         ]);

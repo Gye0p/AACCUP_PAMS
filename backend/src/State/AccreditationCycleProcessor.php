@@ -5,6 +5,7 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\AccreditationCycle;
+use App\Entity\AaccupArea;
 use App\Entity\AreaAssignment;
 use App\Entity\Program;
 use App\Entity\AreaCoordinatorAssignment;
@@ -18,6 +19,7 @@ use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Bundle\SecurityBundle\Security;
 
 #[AsDecorator('api_platform.doctrine.orm.state.persist_processor', priority: 10)]
 class AccreditationCycleProcessor implements ProcessorInterface
@@ -29,7 +31,8 @@ class AccreditationCycleProcessor implements ProcessorInterface
         private UserRepository $userRepository,
         private NotificationService $notificationService,
         private AreaCoordinatorAssignmentRepository $acAssignmentRepository,
-        private InternalAccreditorAssignmentRepository $iaAssignmentRepository
+        private InternalAccreditorAssignmentRepository $iaAssignmentRepository,
+        private Security $security
     ) {}
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
@@ -43,42 +46,56 @@ class AccreditationCycleProcessor implements ProcessorInterface
                 throw new UnprocessableEntityHttpException('The selected program does not have a valid accreditation level.');
             }
             $data->setAccreditationLevel($level);
+            $data->setAccreditationPhase(in_array($level, ['Level III', 'Level IV'], true)
+                ? AccreditationCycle::PHASE_2
+                : AccreditationCycle::PHASE_1);
             if ($level === 'Level III') {
-                if (!in_array($data->getProgramType(), ['undergraduate', 'graduate'], true)) {
-                    throw new UnprocessableEntityHttpException('Select an undergraduate or graduate program type.');
+                $programType = $data->getProgramType() ?: $program?->getProgramType();
+                $data->setProgramType($programType);
+                $this->validateLevelThreeOptionalAreas($data);
+                $user = $this->security->getUser();
+                $data->setOptionalAreasLocked(true);
+                if ($user instanceof User) {
+                    $data->setOptionalAreasSelectedBy($user);
+                    $data->setOptionalAreasSelectedAt(new \DateTimeImmutable());
                 }
-                if (count($data->getOptionalAreaIds() ?? []) !== 2) {
-                    throw new UnprocessableEntityHttpException('Level III accreditation requires exactly two optional areas.');
-                }
+            } elseif ($level === 'Level IV') {
+                $data->setOptionalAreaIds(null);
+                $data->setOptionalAreasLocked(true);
+            }
+        } elseif ($data instanceof AccreditationCycle) {
+            if ($data->getAccreditationLevel() === 'Level III' && $data->isOptionalAreasLocked()) {
+                $user = $this->security->getUser();
+                self::assertOptionalAreaSelectionEditable(
+                    $data->isOptionalAreasLocked(),
+                    $user instanceof User,
+                    $this->security->isGranted('ROLE_QUAMC_ADMIN')
+                );
+            }
+            if ($data->getAccreditationLevel() === 'Level III') {
+                $this->validateLevelThreeOptionalAreas($data);
             }
         }
 
         $result = $this->innerProcessor->process($data, $operation, $uriVariables, $context);
 
-        // Auto-create 10 AreaAssignments after the cycle is persisted for the first time
+        // Create only the areas for this cycle's accreditation framework.
         if ($isNew && $data instanceof AccreditationCycle) {
             $level = $data->getAccreditationLevel();
-            $areaNumbers = [];
-
             if ($level === 'Level I' || $level === 'Level II') {
-                $areaNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+                $areas = $this->areaRepository->findBy(
+                    ['framework' => AaccupArea::FRAMEWORK_STANDARD_10],
+                    ['sortOrder' => 'ASC']
+                );
             } elseif ($level === 'Level III') {
-                $areaNumbers = array_merge(self::mandatoryAreaNumbers($data->getProgramType()), array_map(
-                    static fn ($id) => (string) $id,
-                    $data->getOptionalAreaIds() ?? []
-                ));
+                $areas = $this->levelThreeAreas($data);
             } elseif ($level === 'Level IV') {
-                $areaNumbers = ['IV-1', 'IV-2', 'IV-3', 'IV-4', 'IV-5'];
-            }
-
-            $areas = [];
-            foreach ($areaNumbers as $areaNumber) {
-                $area = ctype_digit($areaNumber)
-                    ? $this->areaRepository->find((int) $areaNumber)
-                    : $this->areaRepository->findOneBy(['areaNumber' => $areaNumber]);
-                if ($area) {
-                    $areas[] = $area;
-                }
+                $areas = $this->areaRepository->findBy(
+                    ['framework' => AaccupArea::FRAMEWORK_LEVEL_IV],
+                    ['sortOrder' => 'ASC']
+                );
+            } else {
+                $areas = [];
             }
 
             foreach ($areas as $area) {
@@ -112,6 +129,89 @@ class AccreditationCycleProcessor implements ProcessorInterface
     public static function mandatoryAreaNumbers(?string $programType): array
     {
         return $programType === 'graduate' ? ['III', 'V'] : ['III', 'VI'];
+    }
+
+    public static function standardAreaNumbers(): array
+    {
+        return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+    }
+
+    public static function levelFourOutcomeAreaNumbers(): array
+    {
+        return ['IV-1', 'IV-2', 'IV-3', 'IV-4', 'IV-5'];
+    }
+
+    public static function assertOptionalAreaSelectionEditable(
+        bool $locked,
+        bool $authenticated,
+        bool $isAdmin
+    ): void {
+        if ($locked && (!$authenticated || !$isAdmin)) {
+            throw new UnprocessableEntityHttpException(
+                'The Level III optional-area selection is locked. Only a QUAMC Admin can change it.'
+            );
+        }
+    }
+
+    private function validateLevelThreeOptionalAreas(AccreditationCycle $cycle): void
+    {
+        $ids = $cycle->getOptionalAreaIds() ?? [];
+        $codes = [];
+
+        foreach ($ids as $id) {
+            $numericId = is_numeric($id) ? (int) $id : null;
+            $area = $numericId ? $this->areaRepository->find($numericId) : null;
+            $codes[] = $area instanceof AaccupArea ? $area->getCode() : null;
+        }
+
+        self::validateLevelThreeOptionalAreaCodes(
+            $codes,
+            $cycle->getProgramType() ?: $cycle->getProgram()?->getProgramType()
+        );
+    }
+
+    public static function validateLevelThreeOptionalAreaCodes(array $codes, ?string $programType): void
+    {
+        if (!in_array($programType, [Program::PROGRAM_TYPE_UNDERGRADUATE, Program::PROGRAM_TYPE_GRADUATE], true)) {
+            throw new UnprocessableEntityHttpException('Select an undergraduate or graduate program type.');
+        }
+        if (count($codes) !== 2 || count(array_unique($codes)) !== 2 || in_array(null, $codes, true)) {
+            throw new UnprocessableEntityHttpException('Level III accreditation requires exactly two different optional areas.');
+        }
+
+        $allowedCodes = $programType === Program::PROGRAM_TYPE_GRADUATE
+            ? ['STANDARD_II', 'STANDARD_VI', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+            : ['STANDARD_II', 'STANDARD_V', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES'];
+
+        foreach ($codes as $code) {
+            if (!in_array($code, $allowedCodes, true)) {
+                throw new UnprocessableEntityHttpException('One or more selected Level III optional areas are not allowed for this program type.');
+            }
+        }
+    }
+
+    /** @return AaccupArea[] */
+    private function levelThreeAreas(AccreditationCycle $cycle): array
+    {
+        $mandatoryNumbers = self::mandatoryAreaNumbers($cycle->getProgramType());
+        $areas = [];
+        foreach ($mandatoryNumbers as $number) {
+            $area = $this->areaRepository->findOneBy(['areaNumber' => $number, 'framework' => AaccupArea::FRAMEWORK_STANDARD_10]);
+            if ($area) {
+                $areas[] = $area;
+            }
+        }
+
+        foreach ($cycle->getOptionalAreaIds() ?? [] as $id) {
+            if (is_numeric($id)) {
+                $area = $this->areaRepository->find((int) $id);
+                if ($area instanceof AaccupArea) {
+                    $areas[] = $area;
+                }
+            }
+        }
+
+        return $areas;
     }
 
     private function sendCycleCreatedNotifications(AccreditationCycle $cycle): void

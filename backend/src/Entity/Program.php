@@ -30,6 +30,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Program
 {
     public const ACCREDITATION_LEVELS = ['Level I', 'Level II', 'Level III', 'Level IV'];
+    public const PROGRAM_TYPE_UNDERGRADUATE = 'undergraduate';
+    public const PROGRAM_TYPE_GRADUATE = 'graduate';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -58,6 +60,11 @@ class Program
     #[Groups(['program:read', 'program:write'])]
     private ?string $accreditationLevel = null;
 
+    #[ORM\Column(length: 20)]
+    #[Assert\Choice(choices: [self::PROGRAM_TYPE_UNDERGRADUATE, self::PROGRAM_TYPE_GRADUATE])]
+    #[Groups(['program:read', 'program:write', 'cycle:read'])]
+    private string $programType = self::PROGRAM_TYPE_UNDERGRADUATE;
+
     /** Date when current accreditation expires */
     #[ORM\Column(type: 'date', nullable: true)]
     #[Groups(['program:read', 'program:write'])]
@@ -81,6 +88,9 @@ class Program
 
     public function getAccreditationLevel(): ?string { return $this->accreditationLevel; }
     public function setAccreditationLevel(?string $accreditationLevel): static { $this->accreditationLevel = $accreditationLevel; return $this; }
+
+    public function getProgramType(): string { return $this->programType; }
+    public function setProgramType(string $programType): static { $this->programType = $programType; return $this; }
 
     public function advanceAccreditationLevel(): bool
     {

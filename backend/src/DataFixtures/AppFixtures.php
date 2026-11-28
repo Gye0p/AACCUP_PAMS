@@ -18,35 +18,40 @@ class AppFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        // ── 1. Create 10 AACCUP Areas ───────────────────────────────────────
+        // ── 1. Create framework-specific accreditation area definitions ──
         $areas = [
-            ['I',    'Mission, Vision, Goals and Objectives'],
-            ['II',   'Faculty'],
-            ['III',  'Curriculum and Instruction'],
-            ['IV',   'Support to Students'],
-            ['V',    'Research'],
-            ['VI',   'Extension and Community Involvement'],
-            ['VII',  'Library'],
-            ['VIII', 'Physical Plant and Facilities'],
-            ['IX',   'Laboratories'],
-            ['X',    'Administration'],
-            ['IV-1', 'Research'],
-            ['IV-2', 'Performance of Graduates'],
-            ['IV-3', 'Community Service'],
-            ['IV-4', 'International Linkages and Consortia'],
-            ['IV-5', 'Planning'],
+            ['I', 'STANDARD_I', 'STANDARD_10', 'Vision, Mission, Goals and Objectives', null, 1],
+            ['II', 'STANDARD_II', 'STANDARD_10', 'Faculty', null, 2],
+            ['III', 'STANDARD_III', 'STANDARD_10', 'Curriculum and Instruction', null, 3],
+            ['IV', 'STANDARD_IV', 'STANDARD_10', 'Students', null, 4],
+            ['V', 'STANDARD_V', 'STANDARD_10', 'Research', null, 5],
+            ['VI', 'STANDARD_VI', 'STANDARD_10', 'Extension and Community Involvement', null, 6],
+            ['VII', 'STANDARD_VII', 'STANDARD_10', 'Library', null, 7],
+            ['VIII', 'STANDARD_VIII', 'STANDARD_10', 'Physical Facilities', null, 8],
+            ['IX', 'STANDARD_IX', 'STANDARD_10', 'Laboratories', null, 9],
+            ['X', 'STANDARD_X', 'STANDARD_10', 'Administration', null, 10],
+            ['LICENSURE', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL_III_PHASE2', 'Licensure Examination', null, 9],
+            ['CONSORTIA', 'LEVEL3_CONSORTIA_LINKAGES', 'LEVEL_III_PHASE2', 'Consortia and Linkages', null, 10],
+            ['IV-1', 'OUTCOME_1', 'LEVEL_IV', 'Research and Scholarly Publications', null, 1],
+            ['IV-2', 'OUTCOME_2', 'LEVEL_IV', 'Teaching and Learning, Performance of Graduates', null, 2],
+            ['IV-3', 'OUTCOME_3', 'LEVEL_IV', 'Community Service', null, 3],
+            ['IV-4', 'OUTCOME_4', 'LEVEL_IV', 'International Linkages and Consortia', null, 4],
+            ['IV-5', 'OUTCOME_5', 'LEVEL_IV', 'Well-developed Planning Process (Quality Assurance Mechanisms)', null, 5],
         ];
 
-        foreach ($areas as [$number, $name]) {
+        foreach ($areas as [$number, $code, $framework, $name, $mandatoryFor, $sortOrder]) {
             $area = new AaccupArea();
             $area->setAreaNumber($number);
             $area->setName($name);
+            $area->setCode($code);
+            $area->setFramework($framework);
+            $area->setMandatoryFor($mandatoryFor);
+            $area->setSortOrder($sortOrder);
             $manager->persist($area);
         }
 
         // ── 2. Universities / Campuses (QUAMC-confirmed list, 58 programs) ──
         $collegesData = [
-            ['Graduate School',                                         'GS'],      // 23 programs
             ['College of Agriculture, Forestry and Fishery',           'CAFF'],   //  2 programs
             ['College of Arts and Sciences',                           'CAS'],    // 10 programs
             ['College of Business Administration',                     'CBA'],    //  3 programs
@@ -69,30 +74,30 @@ class AppFixtures extends Fixture
 
         // ── 3. All 58 Programs (QUAMC portal, undergraduate and graduate) ───
         $programsData = [
-            // Graduate School — 23 programs
-            ['Doctor of Educational Management', 'DEDUM', 'GS', 'Level III', '2026-10-31'],
-            ['Doctor of Education (Science Education, Technology Management)', 'DEDSciTech', 'GS', 'Level I', '2027-06-30'],
-            ['Doctor of Management (Human Resource Management, Public Administration)', 'DMMgmt', 'GS', 'Level III', '2025-07-31'],
-            ['Doctor of Philosophy (Educational Management)', 'PHDedMgt', 'GS', 'Level I', '2027-06-30'],
-            ['Doctor of Philosophy in Mathematics', 'PHDMath', 'GS', 'Level II', '2028-08-15'],
-            ['Master of Public Health', 'MPH', 'GS', 'Level II', '2026-08-31'],
-            ['Master of Arts in Early Childhood Education', 'MAECE', 'GS', 'Level I', '2026-12-15'],
-            ['Master in Technological Education (Majors: Automotive Technology, Electrical Technology, Electronics Technology, Mechanical Technology, Industrial Graphics Technology, Civil Technology)', 'MTE', 'GS', 'Level II', '2026-08-31'],
-            ['Ph.D. in English Language Teaching', 'PHDelt', 'GS', 'PSV', null],
-            ['Doctor of Education Major in Filipino', 'DEDFil', 'GS', 'PSV', null],
-            ['Doctor of Education Major in Instruction', 'DEDInstr', 'GS', 'PSV', null],
-            ['MS in Agriculture (Majors: Agronomy, Animal Science)', 'MSAgri', 'GS', 'Level I', '2021-12-15'],
-            ['MA in Psychology', 'MAPsych', 'GS', 'Level II', '2028-10-31'],
-            ['MA in Physical Education', 'MAPE', 'GS', 'Level II', '2028-12-15'],
-            ['Master in Business Administration', 'MBA', 'GS', 'Level I', '2027-06-30'],
-            ['Ph.D. in Mathematics', 'PHDMATH2', 'GS', 'Level II', '2028-06-15'],
-            ['MS in Information Technology', 'MSIT', 'GS', 'Level II', '2027-06-15'],
-            ['Master of Arts (Majors: Filipino, History, Science Teaching, Vocational Education, Special Education)', 'MA', 'GS', 'Level III', '2028-08-15'],
-            ['Master of Science in Mathematics', 'MSMath', 'GS', 'Level II', '2025-09-30'],
-            ['MA in Mathematics Teaching', 'MAMathTeach', 'GS', 'Level II', '2025-09-30'],
-            ['Master of Arts in Education Major in English', 'MAEng', 'GS', 'Level II', null],
-            ['Master in Public Management', 'MPM', 'GS', 'Level III', '2024-10-31'],
-            ['Master of Public Administration', 'MPA', 'GS', 'Level III', '2026-10-31'],
+            // Graduate programs — remain under their home college.
+            ['Doctor of Educational Management', 'DEDUM', 'CTE', 'Level III', '2026-10-31'],
+            ['Doctor of Education (Science Education, Technology Management)', 'DEDSciTech', 'CTE', 'Level I', '2027-06-30'],
+            ['Doctor of Management (Human Resource Management, Public Administration)', 'DMMgmt', 'CBA', 'Level III', '2025-07-31'],
+            ['Doctor of Philosophy (Educational Management)', 'PHDedMgt', 'CTE', 'Level I', '2027-06-30'],
+            ['Doctor of Philosophy in Mathematics', 'PHDMath', 'CAS', 'Level II', '2028-08-15'],
+            ['Master of Public Health', 'MPH', 'CNPAHS', 'Level II', '2026-08-31'],
+            ['Master of Arts in Early Childhood Education', 'MAECE', 'CTE', 'Level I', '2026-12-15'],
+            ['Master in Technological Education (Majors: Automotive Technology, Electrical Technology, Electronics Technology, Mechanical Technology, Industrial Graphics Technology, Civil Technology)', 'MTE', 'CIT', 'Level II', '2026-08-31'],
+            ['Ph.D. in English Language Teaching', 'PHDelt', 'CTE', 'PSV', null],
+            ['Doctor of Education Major in Filipino', 'DEDFil', 'CTE', 'PSV', null],
+            ['Doctor of Education Major in Instruction', 'DEDInstr', 'CTE', 'PSV', null],
+            ['MS in Agriculture (Majors: Agronomy, Animal Science)', 'MSAgri', 'CAFF', 'Level I', '2021-12-15'],
+            ['MA in Psychology', 'MAPsych', 'CAS', 'Level II', '2028-10-31'],
+            ['MA in Physical Education', 'MAPE', 'CTE', 'Level II', '2028-12-15'],
+            ['Master in Business Administration', 'MBA', 'CBA', 'Level I', '2027-06-30'],
+            ['Ph.D. in Mathematics', 'PHDMATH2', 'CAS', 'Level II', '2028-06-15'],
+            ['MS in Information Technology', 'MSIT', 'CAS', 'Level II', '2027-06-15'],
+            ['Master of Arts (Majors: Filipino, History, Science Teaching, Vocational Education, Special Education)', 'MA', 'CTE', 'Level III', '2028-08-15'],
+            ['Master of Science in Mathematics', 'MSMath', 'CAS', 'Level II', '2025-09-30'],
+            ['MA in Mathematics Teaching', 'MAMathTeach', 'CAS', 'Level II', '2025-09-30'],
+            ['Master of Arts in Education Major in English', 'MAEng', 'CTE', 'Level II', null],
+            ['Master in Public Management', 'MPM', 'CBA', 'Level III', '2024-10-31'],
+            ['Master of Public Administration', 'MPA', 'CBA', 'Level III', '2026-10-31'],
 
             // CAFF — 2 programs
             ['Bachelor of Science in Fishery',                                'BSFish',   'CAFF',   'Level II', '2026-08-31'],
@@ -155,6 +160,15 @@ class AppFixtures extends Fixture
             $program->setCode($code);
             $program->setCollege($collegeObjects[$collegeCode]);
             $program->setAccreditationLevel($level);
+            $graduateCodes = [
+                'DEDUM', 'DEDSciTech', 'DMMgmt', 'PHDedMgt', 'PHDMath', 'MPH',
+                'MAECE', 'MTE', 'PHDelt', 'DEDFil', 'DEDInstr', 'MSAgri',
+                'MAPsych', 'MAPE', 'MBA', 'PHDMATH2', 'MSIT', 'MA',
+                'MSMath', 'MAMathTeach', 'MAEng', 'MPM', 'MPA',
+            ];
+            $program->setProgramType(in_array($code, $graduateCodes, true)
+                ? Program::PROGRAM_TYPE_GRADUATE
+                : Program::PROGRAM_TYPE_UNDERGRADUATE);
             if ($validityEnd) {
                 $program->setValidityEnd(new \DateTimeImmutable($validityEnd));
             }

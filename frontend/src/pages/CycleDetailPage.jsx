@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createSarRecommendation, deleteActivity, downloadReport, fetchCycle, fetchSarRecommendations } from '../api'
-import { AACCUP_AREAS, formatDate, STATE_LABELS } from '../utils'
+import { formatDate, STATE_LABELS } from '../utils'
 import { useAuth } from '../context/useAuth'
 import Layout from '../components/Layout'
 
@@ -205,15 +205,17 @@ export function AreaAccordionItem({ areaAssignment, areaIndex, cycle, isOpen, on
       priority: sarPriority,
     })
   }
-  const fallbackArea = AACCUP_AREAS[areaIndex]
-  const areaNumber = aa.area?.areaNumber || fallbackArea?.number || String(areaIndex + 1)
-  const areaName = aa.area?.name || fallbackArea?.name || 'Unnamed AACCUP Area'
+  const areaNumber = aa.area?.areaNumber
+  const areaName = aa.area?.name || 'Unnamed accreditation area'
+  const areaLabel = aa.area?.displayLabel || areaName
 
   let areaTypeLabel = null
   if (cycle?.accreditationLevel === 'Level III') {
-    const mandatoryNumbers = cycle.programType === 'graduate' ? ['III', 'V'] : ['III', 'VI']
+    const mandatoryAreaCodes = cycle.programType === 'graduate'
+      ? ['STANDARD_III', 'STANDARD_V']
+      : ['STANDARD_III', 'STANDARD_VI']
     const selectedOptionalAreas = cycle.optionalAreaIds || []
-    areaTypeLabel = mandatoryNumbers.includes(areaNumber)
+    areaTypeLabel = mandatoryAreaCodes.includes(aa.area?.code)
       ? 'Mandatory'
       : selectedOptionalAreas.includes(aa.area?.id)
         || selectedOptionalAreas.includes(areaNumber)
@@ -246,7 +248,7 @@ export function AreaAccordionItem({ areaAssignment, areaIndex, cycle, isOpen, on
       >
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex-shrink-0 text-[12px] font-semibold text-[#76ff03] min-w-16">
-            Area {areaNumber}
+            {areaLabel}
           </span>
           <span className="text-[13px] text-[#d0d0d0] truncate">{areaName}</span>
           {areaTypeLabel && (

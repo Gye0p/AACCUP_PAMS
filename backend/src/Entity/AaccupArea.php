@@ -20,6 +20,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 class AaccupArea
 {
+    public const FRAMEWORK_STANDARD_10 = 'STANDARD_10';
+    public const FRAMEWORK_LEVEL_III_PHASE2 = 'LEVEL_III_PHASE2';
+    public const FRAMEWORK_LEVEL_IV = 'LEVEL_IV';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -31,6 +35,24 @@ class AaccupArea
     #[Assert\NotBlank]
     #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read'])]
     private ?string $areaNumber = null;
+
+    #[ORM\Column(length: 50)]
+    #[Assert\NotBlank]
+    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    private string $framework = self::FRAMEWORK_STANDARD_10;
+
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank]
+    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    private string $code = '';
+
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    private ?string $mandatoryFor = null;
+
+    #[ORM\Column]
+    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    private int $sortOrder = 0;
 
     #[ORM\Column(length: 200)]
     #[Assert\NotBlank]
@@ -45,6 +67,30 @@ class AaccupArea
 
     public function getAreaNumber(): ?string { return $this->areaNumber; }
     public function setAreaNumber(string $areaNumber): static { $this->areaNumber = $areaNumber; return $this; }
+
+    public function getFramework(): string { return $this->framework; }
+    public function setFramework(string $framework): static { $this->framework = $framework; return $this; }
+
+    public function getCode(): string { return $this->code; }
+    public function setCode(string $code): static { $this->code = $code; return $this; }
+
+    public function getMandatoryFor(): ?string { return $this->mandatoryFor; }
+    public function setMandatoryFor(?string $mandatoryFor): static { $this->mandatoryFor = $mandatoryFor; return $this; }
+
+    public function getSortOrder(): int { return $this->sortOrder; }
+    public function setSortOrder(int $sortOrder): static { $this->sortOrder = $sortOrder; return $this; }
+
+    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    public function getDisplayLabel(): string
+    {
+        if ($this->framework === self::FRAMEWORK_LEVEL_IV) {
+            return 'Outcome Area ' . str_replace('IV-', '', $this->areaNumber ?? '');
+        }
+        if (in_array($this->code, ['LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES'], true)) {
+            return $this->name ?? '';
+        }
+        return 'Area ' . ($this->areaNumber ?? '');
+    }
 
     public function getName(): ?string { return $this->name; }
     public function setName(string $name): static { $this->name = $name; return $this; }

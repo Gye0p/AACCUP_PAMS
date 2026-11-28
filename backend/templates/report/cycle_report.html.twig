@@ -39,8 +39,8 @@
         <p><strong>Status:</strong> {{ cycle.status|upper }}</p>
     </div>
 
-    {% for assignment in cycle.areaAssignments %}
-        <h2>Area {{ assignment.area.areaNumber }}: {{ assignment.area.name }}</h2>
+    {% for assignment in areaAssignments %}
+        <h2>{{ assignment.area.displayLabel }}: {{ assignment.area.name }}</h2>
 
         {% if assignment.sarRecommendations|length > 0 %}
         <table>

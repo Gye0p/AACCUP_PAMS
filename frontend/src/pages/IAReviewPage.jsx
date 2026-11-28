@@ -56,6 +56,9 @@ export default function IAReviewPage() {
   const pendingActivities = aa?.complianceActivities?.filter(a =>
     ['submitted', 'under_review'].includes(a.state)
   ) || []
+  const areaLabel = aa?.area?.displayLabel
+    || aa?.area?.name
+    || 'Accreditation area'
 
   return (
     <Layout>
@@ -72,7 +75,7 @@ export default function IAReviewPage() {
 
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-[12px] font-semibold text-[#76ff03]">Area {aa?.area?.areaNumber}</span>
+          <span className="text-[12px] font-semibold text-[#76ff03]">{areaLabel}</span>
           <span className="text-[#3a3a3a]">—</span>
           <span className="text-[12px] text-[#8a8a8a]">IA Review</span>
         </div>

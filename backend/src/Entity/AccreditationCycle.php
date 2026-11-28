@@ -30,6 +30,8 @@ class AccreditationCycle
     public const STATUS_ACTIVE = 'active';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_PENDING = 'pending';
+    public const PHASE_1 = 'PHASE_1';
+    public const PHASE_2 = 'PHASE_2';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -73,6 +75,28 @@ class AccreditationCycle
     #[Groups(['cycle:read', 'cycle:write'])]
     private ?string $programType = null;
 
+    #[ORM\Column(length: 20)]
+    #[Groups(['cycle:read'])]
+    private string $accreditationPhase = self::PHASE_1;
+
+    #[ORM\Column]
+    #[Groups(['cycle:read'])]
+    private bool $optionalAreasLocked = false;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['cycle:read'])]
+    private ?User $optionalAreasSelectedBy = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[Groups(['cycle:read'])]
+    private ?\DateTimeImmutable $optionalAreasSelectedAt = null;
+
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['cycle:read', 'cycle:write'])]
+    private ?AccreditationCycle $phaseOneCycle = null;
+
     #[ORM\OneToMany(targetEntity: AreaAssignment::class, mappedBy: 'cycle', cascade: ['persist'])]
     #[Groups(['cycle:read'])]
     private Collection $areaAssignments;
@@ -115,6 +139,26 @@ class AccreditationCycle
 
     public function getProgramType(): ?string { return $this->programType; }
     public function setProgramType(?string $programType): static { $this->programType = $programType; return $this; }
+
+    public function getAccreditationPhase(): string { return $this->accreditationPhase; }
+    public function setAccreditationPhase(string $accreditationPhase): static { $this->accreditationPhase = $accreditationPhase; return $this; }
+
+    public function isOptionalAreasLocked(): bool { return $this->optionalAreasLocked; }
+    public function setOptionalAreasLocked(bool $optionalAreasLocked): static { $this->optionalAreasLocked = $optionalAreasLocked; return $this; }
+
+    public function getOptionalAreasSelectedBy(): ?User { return $this->optionalAreasSelectedBy; }
+    public function setOptionalAreasSelectedBy(?User $optionalAreasSelectedBy): static { $this->optionalAreasSelectedBy = $optionalAreasSelectedBy; return $this; }
+
+    public function getOptionalAreasSelectedAt(): ?\DateTimeImmutable { return $this->optionalAreasSelectedAt; }
+    public function setOptionalAreasSelectedAt(?\DateTimeImmutable $optionalAreasSelectedAt): static { $this->optionalAreasSelectedAt = $optionalAreasSelectedAt; return $this; }
+
+    public function getPhaseOneCycle(): ?AccreditationCycle { return $this->phaseOneCycle; }
+    public function setPhaseOneCycle(?AccreditationCycle $phaseOneCycle): static { $this->phaseOneCycle = $phaseOneCycle; return $this; }
+
+    public function getSarSourceCycle(): AccreditationCycle
+    {
+        return $this->phaseOneCycle ?? $this;
+    }
 
     public function getAreaAssignments(): Collection { return $this->areaAssignments; }
     public function addAreaAssignment(AreaAssignment $aa): static

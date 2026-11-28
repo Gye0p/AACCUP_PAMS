@@ -57,20 +57,3 @@ export const STATE_COLORS = {
   completed: '#0dcaf0',
 }
 
-export const AACCUP_AREAS = [
-  { number: 'I',    name: 'Mission, Vision, Goals and Objectives' },
-  { number: 'II',   name: 'Faculty' },
-  { number: 'III',  name: 'Curriculum and Instruction' },
-  { number: 'IV',   name: 'Support to Students' },
-  { number: 'V',    name: 'Research' },
-  { number: 'VI',   name: 'Extension and Community Involvement' },
-  { number: 'VII',  name: 'Library' },
-  { number: 'VIII', name: 'Physical Plant and Facilities' },
-  { number: 'IX',   name: 'Laboratories' },
-  { number: 'X',    name: 'Administration' },
-  { number: 'IV-1', name: 'Research' },
-  { number: 'IV-2', name: 'Performance of Graduates' },
-  { number: 'IV-3', name: 'Community Service' },
-  { number: 'IV-4', name: 'International Linkages and Consortia' },
-  { number: 'IV-5', name: 'Planning' },
-]
