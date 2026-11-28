@@ -153,30 +153,45 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
         if ($this->security->isGranted('ROLE_INTERNAL_ACCREDITOR')) {
             if (AccreditationCycle::class === $resourceClass) {
                 $queryBuilder->join(
+                    sprintf('%s.areaAssignments', $rootAlias),
+                    'ia_area_cycle'
+                );
+                $queryBuilder->join(
                     'App\Entity\InternalAccreditorAssignment',
                     'iaa_cycle',
                     'WITH',
-                    'iaa_cycle.program = ' . $rootAlias . '.program'
+                    'iaa_cycle.areaAssignment = ia_area_cycle'
                 );
                 $queryBuilder->andWhere('iaa_cycle.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
             } elseif (AreaAssignment::class === $resourceClass) {
-                $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'ia_cycle');
-                $queryBuilder->join('ia_cycle.program', 'ia_program');
-                $queryBuilder->join('App\Entity\InternalAccreditorAssignment', 'iaa', 'WITH', 'iaa.program = ia_program');
+                $queryBuilder->join(
+                    'App\Entity\InternalAccreditorAssignment',
+                    'iaa',
+                    'WITH',
+                    sprintf('iaa.areaAssignment = %s', $rootAlias)
+                );
                 $queryBuilder->andWhere('iaa.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
             } elseif (ComplianceActivity::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.areaAssignment', $rootAlias), 'ia_aa');
-                $queryBuilder->join('ia_aa.cycle', 'ia_cycle2');
-                $queryBuilder->join('ia_cycle2.program', 'ia_program2');
-                $queryBuilder->join('App\Entity\InternalAccreditorAssignment', 'iaa2', 'WITH', 'iaa2.program = ia_program2');
+                $queryBuilder->join(
+                    'App\Entity\InternalAccreditorAssignment',
+                    'iaa2',
+                    'WITH',
+                    'iaa2.areaAssignment = ia_aa'
+                );
                 $queryBuilder->andWhere('iaa2.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
             } elseif (MonitoringReport::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'cycle_report_ia');
-                $queryBuilder->join('cycle_report_ia.program', 'ia_report_program');
-                $queryBuilder->join('App\\Entity\\InternalAccreditorAssignment', 'iaa3', 'WITH', 'iaa3.program = ia_report_program');
+                $queryBuilder->join('cycle_report_ia.areaAssignments', 'ia_report_area');
+                $queryBuilder->join(
+                    'App\\Entity\\InternalAccreditorAssignment',
+                    'iaa3',
+                    'WITH',
+                    'iaa3.areaAssignment = ia_report_area'
+                );
                 $queryBuilder->andWhere('iaa3.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
             }

@@ -42,10 +42,15 @@ class DashboardController extends AbstractController
             $cycles = array_filter($cycles, fn($c) => $c->getProgram()->getCollege() === $user->getCollege());
         } elseif (!$canViewAll && $this->isGranted('ROLE_INTERNAL_ACCREDITOR')) {
             $cycles = array_filter($cycles, function ($cycle) use ($user): bool {
-                return $this->assignmentRepository->findOneBy([
-                    'internalAccreditor' => $user,
-                    'program' => $cycle->getProgram(),
-                ]) !== null;
+                foreach ($cycle->getAreaAssignments() as $areaAssignment) {
+                    if ($this->assignmentRepository->findOneBy([
+                        'internalAccreditor' => $user,
+                        'areaAssignment' => $areaAssignment,
+                    ]) !== null) {
+                        return true;
+                    }
+                }
+                return false;
             });
         } elseif (!$canViewAll && $this->isGranted('ROLE_AREA_COORDINATOR')) {
             $cycles = array_filter($cycles, function ($cycle) use ($user): bool {

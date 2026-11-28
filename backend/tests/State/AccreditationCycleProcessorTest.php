@@ -3,6 +3,9 @@
 namespace App\Tests\State;
 
 use App\Entity\AccreditationCycle;
+use App\Entity\AreaAssignment;
+use App\Entity\InternalAccreditorAssignment;
+use App\Entity\User;
 use App\State\AccreditationCycleProcessor;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -120,5 +123,42 @@ class AccreditationCycleProcessorTest extends TestCase
     {
         $cycle = new AccreditationCycle();
         self::assertSame($cycle, $cycle->getSarSourceCycle());
+    }
+
+    public function testAssignedInternalAccreditorMatchesOnlyTheAssignedArea(): void
+    {
+        $assignedArea = new AreaAssignment();
+        $otherArea = new AreaAssignment();
+        $reflection = new \ReflectionProperty(AreaAssignment::class, 'id');
+        $reflection->setValue($assignedArea, 10);
+        $reflection->setValue($otherArea, 20);
+        $assignment = new InternalAccreditorAssignment();
+        $assignment->setAreaAssignment($assignedArea);
+
+        self::assertFalse($assignment->appliesToArea($otherArea));
+        self::assertTrue($assignment->appliesToArea($assignedArea));
+    }
+
+    public function testInternalAccreditorWithNoAreaAssignmentIsRejected(): void
+    {
+        $area = new AreaAssignment();
+        $assignment = new InternalAccreditorAssignment();
+
+        self::assertFalse($assignment->appliesToArea($area));
+    }
+
+    public function testOptionalAreaAuditFieldsRecordActorAndTime(): void
+    {
+        $cycle = new AccreditationCycle();
+        $actor = new User();
+        $selectedAt = new \DateTimeImmutable();
+
+        $cycle->setOptionalAreasLocked(true);
+        $cycle->setOptionalAreasSelectedBy($actor);
+        $cycle->setOptionalAreasSelectedAt($selectedAt);
+
+        self::assertTrue($cycle->isOptionalAreasLocked());
+        self::assertSame($actor, $cycle->getOptionalAreasSelectedBy());
+        self::assertSame($selectedAt, $cycle->getOptionalAreasSelectedAt());
     }
 }

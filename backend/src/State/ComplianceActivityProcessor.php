@@ -161,7 +161,7 @@ class ComplianceActivityProcessor implements ProcessorInterface
         if ($this->security->isGranted('ROLE_INTERNAL_ACCREDITOR')) {
             $assigned = $this->assignmentRepository->findOneBy([
                 'internalAccreditor' => $user,
-                'program' => $assignment->getCycle()->getProgram(),
+                'areaAssignment' => $assignment,
             ]);
             if ($assigned === null || $transition === null || !in_array($transition, ['start_review', 'request_revision', 'approve'], true)) {
                 throw new AccessDeniedHttpException('You may only review activities assigned to you.');

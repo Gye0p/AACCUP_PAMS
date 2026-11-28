@@ -89,10 +89,15 @@ class ReportController extends AbstractController
             return $user->getCollege() !== null && $cycle->getProgram()->getCollege() === $user->getCollege();
         }
         if ($this->isGranted('ROLE_INTERNAL_ACCREDITOR')) {
-            return $this->assignmentRepository->findOneBy([
-                'internalAccreditor' => $user,
-                'program' => $cycle->getProgram(),
-            ]) !== null;
+            foreach ($cycle->getAreaAssignments() as $areaAssignment) {
+                if ($this->assignmentRepository->findOneBy([
+                    'internalAccreditor' => $user,
+                    'areaAssignment' => $areaAssignment,
+                ]) !== null) {
+                    return true;
+                }
+            }
+            return false;
         }
         return false;
     }

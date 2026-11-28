@@ -139,6 +139,9 @@ final class Version20261128000000 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        // Rollback limitation: this down() migration recreates only a placeholder
+        // GS college and cannot restore its former program or user assignments.
+        // Restore the pre-migration database backup for a complete rollback.
         $this->addSql("INSERT INTO internal_accreditor_assignment (internal_accreditor_id, program_id)
             SELECT DISTINCT ia.internal_accreditor_id, ia.program_id
             FROM internal_accreditor_assignment ia

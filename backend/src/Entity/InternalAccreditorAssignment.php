@@ -59,4 +59,11 @@ class InternalAccreditorAssignment
 
     public function getAreaAssignment(): ?AreaAssignment { return $this->areaAssignment; }
     public function setAreaAssignment(?AreaAssignment $areaAssignment): static { $this->areaAssignment = $areaAssignment; return $this; }
+
+    public function appliesToArea(AreaAssignment $areaAssignment): bool
+    {
+        return $this->areaAssignment !== null
+            && $this->areaAssignment->getId() !== null
+            && $this->areaAssignment->getId() === $areaAssignment->getId();
+    }
 }

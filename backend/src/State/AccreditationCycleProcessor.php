@@ -74,6 +74,12 @@ class AccreditationCycleProcessor implements ProcessorInterface
             }
             if ($data->getAccreditationLevel() === 'Level III') {
                 $this->validateLevelThreeOptionalAreas($data);
+                $user = $this->security->getUser();
+                if ($user instanceof User) {
+                    $data->setOptionalAreasLocked(true);
+                    $data->setOptionalAreasSelectedBy($user);
+                    $data->setOptionalAreasSelectedAt(new \DateTimeImmutable());
+                }
             }
         }
 
