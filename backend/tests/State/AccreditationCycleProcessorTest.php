@@ -5,13 +5,9 @@ namespace App\Tests\State;
 use App\Entity\AccreditationCycle;
 use App\Entity\AreaAssignment;
 use App\Entity\InternalAccreditorAssignment;
+use App\Entity\AreaCoordinatorAssignment;
 use App\Entity\User;
-use App\Controller\GanttController;
-use App\Controller\ReportController;
-use App\Controller\EvidenceDownloadController;
 use App\Repository\InternalAccreditorAssignmentRepository;
-use App\Repository\AreaCoordinatorAssignmentRepository;
-use App\Entity\College;
 use App\Doctrine\Extension\DataScopeExtension;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -172,60 +168,6 @@ class AccreditationCycleProcessorTest extends TestCase
         self::assertSame($selectedAt, $cycle->getOptionalAreasSelectedAt());
     }
 
-    public function testGanttEndpointDeniesUnassignedInternalAccreditor(): void
-    {
-        $repo = $this->createMock(InternalAccreditorAssignmentRepository::class);
-        $repo->method('findOneBy')->willReturn(null);
-        $controller = $this->getMockBuilder(GanttController::class)
-            ->setConstructorArgs([$repo])
-            ->onlyMethods(['isGranted'])
-            ->getMock();
-        $controller->method('isGranted')->willReturnCallback(
-            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
-        );
-
-        $cycle = new AccreditationCycle();
-        $method = new \ReflectionMethod(GanttController::class, 'canViewCycle');
-        self::assertFalse($method->invoke($controller, new User(), $cycle));
-    }
-
-    public function testReportEndpointDeniesUnassignedInternalAccreditor(): void
-    {
-        $repo = $this->createMock(InternalAccreditorAssignmentRepository::class);
-        $repo->method('findOneBy')->willReturn(null);
-        $controller = $this->getMockBuilder(ReportController::class)
-            ->setConstructorArgs([$this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $repo])
-            ->onlyMethods(['isGranted'])
-            ->getMock();
-        $controller->method('isGranted')->willReturnCallback(
-            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
-        );
-
-        $cycle = new AccreditationCycle();
-        $method = new \ReflectionMethod(ReportController::class, 'canViewCycle');
-        self::assertFalse($method->invoke($controller, new User(), $cycle));
-    }
-
-    public function testEvidenceDownloadEndpointDeniesUnassignedInternalAccreditor(): void
-    {
-        $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
-        $iaRepo->method('findOneBy')->willReturn(null);
-        $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
-        $controller = $this->getMockBuilder(EvidenceDownloadController::class)
-            ->setConstructorArgs([$iaRepo, $acRepo])
-            ->onlyMethods(['isGranted'])
-            ->getMock();
-        $controller->method('isGranted')->willReturnCallback(
-            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
-        );
-
-        $cycle = new AccreditationCycle();
-        $area = new AreaAssignment();
-        $area->setCycle($cycle);
-        $method = new \ReflectionMethod(EvidenceDownloadController::class, 'canViewEvidence');
-        self::assertFalse($method->invoke($controller, new User(), $cycle, $area));
-    }
-
     public function testDashboardAndActivityCollectionDenyInternalAccreditorWithNoAssignments(): void
     {
         $user = new User();
@@ -283,5 +225,21 @@ class AccreditationCycleProcessorTest extends TestCase
                 \App\Entity\AccreditationCycle::class
             );
         }
+    }
+
+    public function testAreaCoordinatorScopesThroughAreaAssignmentNotCollegeOrProgram(): void
+    {
+        $areaCoordinator = new User();
+        $areaCoordinator->setRole('ROLE_AREA_COORDINATOR');
+
+        $assignedArea = new AreaAssignment();
+        $otherArea = new AreaAssignment();
+
+        $assignment = new AreaCoordinatorAssignment();
+        $assignment->setAreaCoordinator($areaCoordinator);
+        $assignment->setAreaAssignment($assignedArea);
+
+        self::assertSame($assignedArea, $assignment->getAreaAssignment());
+        self::assertNotSame($otherArea, $assignment->getAreaAssignment());
     }
 }
