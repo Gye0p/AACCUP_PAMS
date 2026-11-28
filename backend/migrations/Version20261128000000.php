@@ -54,6 +54,9 @@ final class Version20261128000000 extends AbstractMigration
         $this->addSql("UPDATE users u JOIN college c ON c.id = u.college_id
             SET u.college_id = NULL
             WHERE c.code = 'GS'");
+        $this->addSql("UPDATE users
+            SET is_active = 0
+            WHERE email IN ('dean.gs@norsu.edu.ph', 'ac.gs@norsu.edu.ph')");
         $this->addSql("DELETE FROM college WHERE code = 'GS'");
 
         $this->addSql("ALTER TABLE aaccup_area

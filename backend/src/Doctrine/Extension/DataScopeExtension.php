@@ -14,12 +14,16 @@ use App\Entity\MonitoringReport;
 use App\Entity\Notification;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Repository\InternalAccreditorAssignmentRepository;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
 
 class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
-    public function __construct(private Security $security) {}
+    public function __construct(
+        private Security $security,
+        private InternalAccreditorAssignmentRepository $iaAssignmentRepository
+    ) {}
 
     public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
@@ -55,6 +59,24 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
         }
 
         $rootAlias = $queryBuilder->getRootAliases()[0];
+
+        // Scoped roles with no assigned scope must see no data.
+        if (
+            ($this->security->isGranted('ROLE_PROGRAM_HEAD') && $user->getProgram() === null)
+            || ($this->security->isGranted('ROLE_DEAN') && $user->getCollege() === null)
+            || ($this->security->isGranted('ROLE_AREA_COORDINATOR')
+                && $user->getCollege() === null
+                && $user->getProgram() === null)
+        ) {
+            $queryBuilder->andWhere('1 = 0');
+            return;
+        }
+
+        if ($this->security->isGranted('ROLE_INTERNAL_ACCREDITOR')
+            && $this->iaAssignmentRepository->findOneBy(['internalAccreditor' => $user]) === null) {
+            $queryBuilder->andWhere('1 = 0');
+            return;
+        }
 
         // --- PROGRAM HEAD SCOPE ---
         if ($this->security->isGranted('ROLE_PROGRAM_HEAD') && $user->getProgram()) {

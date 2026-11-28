@@ -6,6 +6,16 @@ use App\Entity\AccreditationCycle;
 use App\Entity\AreaAssignment;
 use App\Entity\InternalAccreditorAssignment;
 use App\Entity\User;
+use App\Controller\GanttController;
+use App\Controller\ReportController;
+use App\Controller\EvidenceDownloadController;
+use App\Repository\InternalAccreditorAssignmentRepository;
+use App\Repository\AreaCoordinatorAssignmentRepository;
+use App\Entity\College;
+use App\Doctrine\Extension\DataScopeExtension;
+use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use Doctrine\ORM\QueryBuilder;
+use Symfony\Bundle\SecurityBundle\Security;
 use App\State\AccreditationCycleProcessor;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -160,5 +170,118 @@ class AccreditationCycleProcessorTest extends TestCase
         self::assertTrue($cycle->isOptionalAreasLocked());
         self::assertSame($actor, $cycle->getOptionalAreasSelectedBy());
         self::assertSame($selectedAt, $cycle->getOptionalAreasSelectedAt());
+    }
+
+    public function testGanttEndpointDeniesUnassignedInternalAccreditor(): void
+    {
+        $repo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $repo->method('findOneBy')->willReturn(null);
+        $controller = $this->getMockBuilder(GanttController::class)
+            ->setConstructorArgs([$repo])
+            ->onlyMethods(['isGranted'])
+            ->getMock();
+        $controller->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
+        );
+
+        $cycle = new AccreditationCycle();
+        $method = new \ReflectionMethod(GanttController::class, 'canViewCycle');
+        self::assertFalse($method->invoke($controller, new User(), $cycle));
+    }
+
+    public function testReportEndpointDeniesUnassignedInternalAccreditor(): void
+    {
+        $repo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $repo->method('findOneBy')->willReturn(null);
+        $controller = $this->getMockBuilder(ReportController::class)
+            ->setConstructorArgs([$this->createMock(\Doctrine\ORM\EntityManagerInterface::class), $repo])
+            ->onlyMethods(['isGranted'])
+            ->getMock();
+        $controller->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
+        );
+
+        $cycle = new AccreditationCycle();
+        $method = new \ReflectionMethod(ReportController::class, 'canViewCycle');
+        self::assertFalse($method->invoke($controller, new User(), $cycle));
+    }
+
+    public function testEvidenceDownloadEndpointDeniesUnassignedInternalAccreditor(): void
+    {
+        $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $iaRepo->method('findOneBy')->willReturn(null);
+        $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
+        $controller = $this->getMockBuilder(EvidenceDownloadController::class)
+            ->setConstructorArgs([$iaRepo, $acRepo])
+            ->onlyMethods(['isGranted'])
+            ->getMock();
+        $controller->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
+        );
+
+        $cycle = new AccreditationCycle();
+        $area = new AreaAssignment();
+        $area->setCycle($cycle);
+        $method = new \ReflectionMethod(EvidenceDownloadController::class, 'canViewEvidence');
+        self::assertFalse($method->invoke($controller, new User(), $cycle, $area));
+    }
+
+    public function testDashboardAndActivityCollectionDenyInternalAccreditorWithNoAssignments(): void
+    {
+        $user = new User();
+        $user->setRole('ROLE_INTERNAL_ACCREDITOR');
+
+        $security = $this->createMock(Security::class);
+        $security->method('getUser')->willReturn($user);
+        $security->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_INTERNAL_ACCREDITOR'
+        );
+
+        $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $iaRepo->method('findOneBy')->willReturn(null);
+
+        $builder = $this->createMock(QueryBuilder::class);
+        $builder->method('getRootAliases')->willReturn(['dashboard_cycle']);
+        $builder->expects($this->atLeastOnce())->method('andWhere')->with('1 = 0');
+
+        $queryNameGenerator = $this->createMock(QueryNameGeneratorInterface::class);
+        $scope = new DataScopeExtension($security, $iaRepo);
+
+        $scope->applyToCollection(
+            $builder,
+            $queryNameGenerator,
+            \App\Entity\AccreditationCycle::class
+        );
+        $scope->applyToCollection(
+            $builder,
+            $queryNameGenerator,
+            \App\Entity\ComplianceActivity::class
+        );
+    }
+
+    public function testScopedRoleWithNoCollegeOrProgramSeesNoData(): void
+    {
+        foreach (['ROLE_PROGRAM_HEAD', 'ROLE_DEAN', 'ROLE_AREA_COORDINATOR'] as $role) {
+            $user = new User();
+            $user->setRole($role);
+
+            $security = $this->createMock(Security::class);
+            $security->method('getUser')->willReturn($user);
+            $security->method('isGranted')->willReturnCallback(
+                fn (string $requested) => $requested === $role
+            );
+
+            $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+            $builder = $this->createMock(QueryBuilder::class);
+            $builder->method('getRootAliases')->willReturn(['root']);
+            $builder->expects($this->once())->method('andWhere')->with('1 = 0');
+
+            $scope = new DataScopeExtension($security, $iaRepo);
+            $scope->applyToCollection(
+                $builder,
+                $this->createMock(QueryNameGeneratorInterface::class),
+                \App\Entity\AccreditationCycle::class
+            );
+        }
     }
 }
