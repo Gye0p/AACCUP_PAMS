@@ -42,6 +42,10 @@ class EvidenceUploadController extends AbstractController
             throw new BadRequestHttpException('A file is required.');
         }
 
+        if (in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new BadRequestHttpException('The file exceeds the 20 MB limit.');
+        }
+
         if (!$file->isValid()) {
             throw new BadRequestHttpException('The uploaded file is invalid.');
         }

@@ -363,6 +363,32 @@ class ProgramHeadAndDeanScopeTest extends ApiWebTestCase
         $this->assertGanttActivityIds($unscopedUser, []);
     }
 
+    public function testSingleComplianceActivityGetFromAnotherCollegeReturns404ForAllScopedRoles(): void
+    {
+        $dean = $this->createUser('ROLE_DEAN', $this->collegeOne, null);
+        $ph = $this->createUser('ROLE_PROGRAM_HEAD', $this->collegeOne, $this->programOne);
+        $ac = $this->createUser('ROLE_AREA_COORDINATOR', null, null);
+        $ia = $this->createUser('ROLE_INTERNAL_ACCREDITOR', null, null);
+
+        $this->em->persist((new AreaCoordinatorAssignment())->setAreaCoordinator($ac)->setAreaAssignment($this->aaOneA));
+        $this->em->persist(
+            (new InternalAccreditorAssignment())
+                ->setInternalAccreditor($ia)
+                ->setProgram($this->programOne)
+                ->setAreaAssignment($this->aaOneA)
+        );
+        $this->em->flush();
+
+        foreach ([$dean, $ph, $ac, $ia] as $user) {
+            $token = $this->login($user->getEmail());
+            $this->requestWithToken('GET', '/api/compliance_activities/' . $this->actThree->getId(), $token);
+            self::assertResponseStatusCodeSame(
+                404,
+                sprintf('Expected 404 for %s reading other-college activity.', $user->getRole())
+            );
+        }
+    }
+
     /**
      * @param list<int> $expectedActivityIds
      */

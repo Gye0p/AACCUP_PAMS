@@ -89,6 +89,16 @@ abstract class ApiWebTestCase extends WebTestCase
         return $user;
     }
 
+    protected function trackUploadedEvidenceFile(string $fileName): void
+    {
+        $uploadDir = (string) $this->client->getContainer()->getParameter('app.evidence_upload_dir');
+        if (!str_ends_with(str_replace('\\', '/', $uploadDir), '/var/uploads/evidence_test')) {
+            throw new \RuntimeException(sprintf('Refusing to track test evidence outside evidence_test: "%s".', $uploadDir));
+        }
+
+        $this->tempUploadFiles[] = $uploadDir . '/' . $fileName;
+    }
+
     protected function createEvidenceWithFile(
         AreaAssignment $areaAssignment,
         User $uploadedBy,

@@ -372,6 +372,97 @@ class ComplianceActivityWriteAuthTest extends ApiWebTestCase
         self::assertStringContainsString($otherIa->getEmail(), (string) $this->client->getResponse()->getContent());
     }
 
+    public function testWorkflowStateGuardsAndEndToEndRevisionApprovalFlow(): void
+    {
+        $ph = $this->createUser('ROLE_PROGRAM_HEAD', $this->collegeOne, $this->programOne);
+        $ac = $this->createUser('ROLE_AREA_COORDINATOR', null, null);
+        $ia = $this->createUser('ROLE_INTERNAL_ACCREDITOR', null, null);
+        $admin = $this->createUser('ROLE_QUAMC_ADMIN');
+
+        $this->em->persist((new AreaCoordinatorAssignment())->setAreaCoordinator($ac)->setAreaAssignment($this->area1A));
+        $this->em->persist(
+            (new InternalAccreditorAssignment())
+                ->setInternalAccreditor($ia)
+                ->setProgram($this->programOne)
+                ->setAreaAssignment($this->area1A)
+        );
+
+        $draft = $this->createActivity($this->area1A, 'Guard Draft Activity', ComplianceActivity::STATE_DRAFT);
+        $approved = $this->createActivity($this->area1A, 'Guard Approved Activity', ComplianceActivity::STATE_APPROVED);
+        $this->em->flush();
+
+        $phToken = $this->login($ph->getEmail());
+        $acToken = $this->login($ac->getEmail());
+        $iaToken = $this->login($ia->getEmail());
+        $adminToken = $this->login($admin->getEmail());
+
+        // 1) Approve from draft is rejected (422 workflow for IA/Admin, 403 for PH)
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $iaToken, ['transition' => 'approve']);
+        self::assertResponseStatusCodeSame(422);
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $adminToken, ['transition' => 'approve']);
+        self::assertResponseStatusCodeSame(422);
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $phToken, ['transition' => 'approve']);
+        self::assertResponseStatusCodeSame(403);
+
+        // 2) Submit from approved is rejected (403 for PH/AC, 422 workflow for Admin)
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $approved->getId(), $phToken, ['transition' => 'submit']);
+        self::assertResponseStatusCodeSame(403);
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $approved->getId(), $acToken, ['transition' => 'submit']);
+        self::assertResponseStatusCodeSame(403);
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $approved->getId(), $adminToken, ['transition' => 'submit']);
+        self::assertResponseStatusCodeSame(422);
+
+        // 3) Editing an approved activity is rejected for PH and AC
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $approved->getId(), $phToken, ['title' => 'Edited Approved PH']);
+        self::assertResponseStatusCodeSame(403);
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $approved->getId(), $acToken, ['title' => 'Edited Approved AC']);
+        self::assertResponseStatusCodeSame(403);
+
+        // 4) Allowed path: draft -> submit -> start_review -> request_revision -> edit -> submit -> start_review -> approve
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $phToken, ['transition' => 'submit']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_SUBMITTED, $this->decodeJson()['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $iaToken, ['transition' => 'start_review']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_UNDER_REVIEW, $this->decodeJson()['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $iaToken, [
+            'transition' => 'request_revision',
+            'iaComments' => 'Include signed attendance sheet.',
+        ]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_NEEDS_REVISION, $this->decodeJson()['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $acToken, [
+            'title' => 'Guard Draft Activity (Revised)',
+        ]);
+        self::assertResponseStatusCodeSame(200);
+        $edited = $this->decodeJson();
+        self::assertSame('Guard Draft Activity (Revised)', $edited['title']);
+        self::assertSame(ComplianceActivity::STATE_NEEDS_REVISION, $edited['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $acToken, ['transition' => 'submit']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_SUBMITTED, $this->decodeJson()['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $iaToken, ['transition' => 'start_review']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_UNDER_REVIEW, $this->decodeJson()['state']);
+
+        $this->requestJson('PATCH', '/api/compliance_activities/' . $draft->getId(), $iaToken, ['transition' => 'approve']);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_APPROVED, $this->decodeJson()['state']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decodeJson(): array
+    {
+        return json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
     private function createActivity(AreaAssignment $aa, string $title, string $state): ComplianceActivity
     {
         $activity = (new ComplianceActivity())
