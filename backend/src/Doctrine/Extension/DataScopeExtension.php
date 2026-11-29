@@ -5,6 +5,7 @@ namespace App\Doctrine\Extension;
 use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Patch;
 use App\Entity\AccreditationCycle;
@@ -37,7 +38,7 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
     public function applyToItem(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, array $identifiers, ?Operation $operation = null, array $context = []): void
     {
         // Let write security / voters return 403 Forbidden rather than hiding items behind 404/400.
-        if (ComplianceActivity::class === $resourceClass && $operation instanceof Patch) {
+        if (ComplianceActivity::class === $resourceClass && ($operation instanceof Patch || $operation instanceof Delete)) {
             return;
         }
 

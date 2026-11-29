@@ -430,22 +430,28 @@ function InternalAccreditorAssignmentPanel() {
 
       {!isLoading && assignments.length > 0 && (
         <div className="mt-4 space-y-2">
-          {assignments.map(a => (
-            <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted-text">
-              <span>
-                {a.internalAccreditor?.email} &mdash; {a.program?.code || a.program?.name}
-                {a.areaAssignment?.area ? ` — ${areaLabel(a.areaAssignment)}` : ''}
-              </span>
-              <button
-                type="button"
-                onClick={() => deleteMutation.mutate(a.id)}
-                disabled={deleteMutation.isPending}
-                className="text-danger-text hover:underline disabled:opacity-50 flex-shrink-0"
-              >
-                Remove
-              </button>
-            </div>
-          ))}
+          {assignments.map(a => {
+            const iaUser = typeof a.internalAccreditor === 'string'
+              ? users.find(u => (u['@id'] || `/api/users/${u.id}`) === a.internalAccreditor)
+              : a.internalAccreditor
+            const iaLabel = iaUser?.fullName || iaUser?.email || (typeof a.internalAccreditor === 'string' ? a.internalAccreditor : 'Assigned IA')
+            return (
+              <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted-text">
+                <span>
+                  {iaLabel} &mdash; {a.program?.code || a.program?.name}
+                  {a.areaAssignment?.area ? ` — ${areaLabel(a.areaAssignment)}` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => deleteMutation.mutate(a.id)}
+                  disabled={deleteMutation.isPending}
+                  className="text-danger-text hover:underline disabled:opacity-50 flex-shrink-0"
+                >
+                  Remove
+                </button>
+              </div>
+            )
+          })}
         </div>
       )}
 
