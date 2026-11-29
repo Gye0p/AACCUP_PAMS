@@ -35,7 +35,7 @@ class EvidenceDownloadController extends AbstractController
         }
 
         $fileName = $evidence->getFileName();
-        $path = $this->getParameter('kernel.project_dir') . '/var/uploads/evidence/' . basename((string) $fileName);
+        $path = $this->getParameter('app.evidence_upload_dir') . '/' . basename((string) $fileName);
         if (!$fileName || !is_file($path)) {
             throw new NotFoundHttpException('Evidence file not found.');
         }

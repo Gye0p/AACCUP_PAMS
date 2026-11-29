@@ -94,8 +94,10 @@ abstract class ApiWebTestCase extends WebTestCase
         User $uploadedBy,
         string $prefix = 'evidence'
     ): Evidence {
-        $projectDir = (string) $this->client->getContainer()->getParameter('kernel.project_dir');
-        $uploadDir = $projectDir . '/var/uploads/evidence';
+        $uploadDir = (string) $this->client->getContainer()->getParameter('app.evidence_upload_dir');
+        if (!str_ends_with(str_replace('\\', '/', $uploadDir), '/var/uploads/evidence_test')) {
+            throw new \RuntimeException(sprintf('Refusing to write test evidence into non-test directory "%s".', $uploadDir));
+        }
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0777, true);
         }

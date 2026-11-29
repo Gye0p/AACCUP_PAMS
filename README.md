@@ -85,7 +85,10 @@ npm run lint
 php bin/console about
 php bin/console doctrine:migrations:migrate
 php bin/console cache:clear
+.\vendor\bin\phpunit.bat
 ```
+
+Running the backend tests requires a local untracked `backend/.env` (or `backend/.env.test.local` / environment variables) providing `DATABASE_URL` and `JWT_PASSPHRASE`. Non-secret test defaults live in `backend/.env.test`; Doctrine automatically targets `<dbname>_test` with a test-generated schema and isolates test uploads in `backend/var/uploads/evidence_test`.
 
 ## Main Features
 
