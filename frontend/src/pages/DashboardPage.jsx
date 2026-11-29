@@ -6,7 +6,7 @@ import { getUrgencyClass, formatDeadlineSummary, formatDate } from '../utils'
 import { useAuth } from '../context/useAuth'
 import Layout from '../components/Layout'
 import GanttChart from '../components/GanttChart'
-import { AreaAccordionItem } from './CycleDetailPage'
+import { AreaAccordionItem, LevelThreeOptionalAreasPanel } from './CycleDetailPage'
 
 export default function DashboardPage() {
   const { isAdmin, isAreaCoordinator, isProgramHead } = useAuth()
@@ -202,9 +202,12 @@ function DashboardCycleDetails({ cycle, canAct, canUploadAreaEvidence, canManage
 
   return (
     <section className="mb-6">
+      {cycle.accreditationLevel === 'Level III' && (
+        <LevelThreeOptionalAreasPanel cycle={cycle} />
+      )}
       <div className="flex items-center justify-between gap-4 mb-3">
         <h2 className="text-sm font-medium text-muted-text">
-          AACCUP areas — {cycle.areaAssignments?.length || 0} total
+          AACCUP areas ({cycle.areaAssignments?.length || 0} total)
         </h2>
         <Link
           to={`/cycles/${cycle.id}`}

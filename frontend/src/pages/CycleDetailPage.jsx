@@ -1,8 +1,26 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createSarRecommendation, deleteActivity, downloadReport, fetchCycle, fetchSarRecommendations } from '../api'
-import { formatDate, getAreaLabel, isMandatoryAreaForCycle, STATE_LABELS, STATE_TEXT_CLASSES } from '../utils'
+import {
+  createSarRecommendation,
+  deleteActivity,
+  downloadReport,
+  fetchAreas,
+  fetchCycle,
+  fetchSarRecommendations,
+  updateCycle,
+} from '../api'
+import {
+  formatDate,
+  formatDateTime,
+  formatProgramTypeDescription,
+  getAreaFullOptionLabel,
+  getAreaLabel,
+  getLevelThreeOptionalAreaCodes,
+  isMandatoryAreaForCycle,
+  STATE_LABELS,
+  STATE_TEXT_CLASSES,
+} from '../utils'
 import { useAuth } from '../context/useAuth'
 import Layout from '../components/Layout'
 
@@ -79,8 +97,8 @@ export default function CycleDetailPage() {
                 <span>&middot;</span>
                 <span className="font-medium text-ink">
                   {cycle.accreditationLevel}
-                  {cycle.accreditationLevel === 'Level III' && cycle.programType
-                    ? ` — ${cycle.programType}`
+                  {cycle.accreditationLevel === 'Level III' && (cycle.programType || program?.programType)
+                    ? ` (${cycle.programType || program?.programType})`
                     : ''}
                 </span>
               </>
@@ -140,10 +158,14 @@ export default function CycleDetailPage() {
         </div>
       )}
 
+      {cycle?.accreditationLevel === 'Level III' && (
+        <LevelThreeOptionalAreasPanel cycle={cycle} />
+      )}
+
       {/* AACCUP Areas */}
       <div className="mb-3">
         <h2 className="text-sm font-medium text-muted-text">
-          AACCUP areas — {cycle?.areaAssignments?.length || 0} total
+          AACCUP areas ({cycle?.areaAssignments?.length || 0} total)
         </h2>
       </div>
 
@@ -165,6 +187,233 @@ export default function CycleDetailPage() {
         ))}
       </div>
     </Layout>
+  )
+}
+
+export function LevelThreeOptionalAreasPanel({ cycle }) {
+  const { isAdmin, isProgramHead } = useAuth()
+  const queryClient = useQueryClient()
+  const { data: areas = [] } = useQuery({
+    queryKey: ['aaccup-areas'],
+    queryFn: fetchAreas,
+  })
+
+  const programType = cycle?.program?.programType || cycle?.programType || 'undergraduate'
+  const allowedCodes = getLevelThreeOptionalAreaCodes(programType)
+  const optionalAreas = areas.filter(a => allowedCodes.includes(a.code))
+
+  const existingIds = Array.isArray(cycle?.optionalAreaIds)
+    ? cycle.optionalAreaIds.map(Number)
+    : []
+  const hasSelection = existingIds.length === 2
+  const isLocked = Boolean(cycle?.optionalAreasLocked)
+
+  const canProgramHeadSelect = isProgramHead() && !isLocked
+  const canAdminEdit = isAdmin()
+  const canEdit = canProgramHeadSelect || canAdminEdit
+
+  const [editing, setEditing] = useState(false)
+  const [draftIds, setDraftIds] = useState(null)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [savedMsg, setSavedMsg] = useState('')
+
+  const showEditor = canEdit && (!hasSelection || !isLocked || editing)
+  const selectedIds = draftIds ?? existingIds
+
+  const toggleArea = (areaId) => {
+    setError('')
+    setSavedMsg('')
+    const current = draftIds ?? existingIds
+    if (current.includes(areaId)) {
+      setDraftIds(current.filter(id => id !== areaId))
+    } else if (current.length < 2) {
+      setDraftIds([...current, areaId])
+    }
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: (payload) => updateCycle(cycle.id, payload),
+    onSuccess: () => {
+      setEditing(false)
+      setDraftIds(null)
+      setReason('')
+      setError('')
+      setSavedMsg('Optional areas saved and locked.')
+      queryClient.invalidateQueries({ queryKey: ['cycle'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-cycle'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-cycles'] })
+    },
+    onError: (err) => {
+      setError(err.response?.data?.detail || 'Could not save the optional areas.')
+    },
+  })
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    setError('')
+    setSavedMsg('')
+    if (selectedIds.length !== 2) {
+      setError('Select exactly two optional areas for Level III.')
+      return
+    }
+    if (isAdmin() && !reason.trim()) {
+      setError('A reason is required when a QUAMC Admin records or changes optional areas.')
+      return
+    }
+    const payload = { optionalAreaIds: selectedIds }
+    if (isAdmin()) {
+      payload.optionalAreasChangeReason = reason.trim()
+    }
+    saveMutation.mutate(payload)
+  }
+
+  const selectedAreaObjects = existingIds
+    .map(id => areas.find(a => a.id === id) || cycle?.areaAssignments?.find(aa => aa.area?.id === id)?.area)
+    .filter(Boolean)
+
+  return (
+    <section className="mb-5 bg-panel border border-border rounded-md p-4">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 className="text-sm font-semibold text-ink">Level III optional areas</h2>
+            <span className={`text-xs font-medium ${isLocked ? 'text-ok-text' : 'text-warn-text'}`}>
+              {hasSelection ? (isLocked ? 'Locked' : 'Unlocked') : 'Optional areas not yet selected'}
+            </span>
+          </div>
+          <p className="text-xs text-muted-text mt-1 whitespace-normal break-words">
+            Program type: {formatProgramTypeDescription(programType)}
+          </p>
+          {cycle?.optionalAreasSelectedAt && (
+            <p className="text-xs text-muted-text mt-0.5">
+              Recorded {formatDateTime(cycle.optionalAreasSelectedAt)}
+              {cycle.optionalAreasSelectedBy?.fullName ? ` by ${cycle.optionalAreasSelectedBy.fullName}` : ''}
+            </p>
+          )}
+        </div>
+
+        {canAdminEdit && hasSelection && isLocked && !editing && (
+          <button
+            type="button"
+            onClick={() => {
+              setDraftIds(existingIds)
+              setEditing(true)
+              setError('')
+              setSavedMsg('')
+            }}
+            className="text-xs font-medium text-accent border border-accent/30 bg-accent/5 hover:bg-accent/10 px-3 py-1.5 rounded-md transition-colors"
+          >
+            Change optional areas
+          </button>
+        )}
+      </div>
+
+      {savedMsg && (
+        <div className="mt-3 rounded-md border border-ok/20 bg-ok/5 px-3 py-2 text-xs text-ok-text">
+          {savedMsg}
+        </div>
+      )}
+
+      {error && (
+        <div className="mt-3 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-text">
+          {error}
+        </div>
+      )}
+
+      {!showEditor && (
+        <div className="mt-3">
+          {hasSelection ? (
+            <ul className="space-y-1.5">
+              {selectedAreaObjects.map(area => (
+                <li
+                  key={area.id}
+                  className="text-xs text-ink bg-surface border border-border rounded-md px-3 py-2 whitespace-normal break-words"
+                >
+                  {getAreaFullOptionLabel(area)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-warn-text bg-warn/5 border border-warn/20 rounded-md px-3 py-2">
+              Optional areas not yet selected
+            </p>
+          )}
+        </div>
+      )}
+
+      {showEditor && (
+        <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-xs font-medium text-ink">
+                Select 2 optional areas
+                <span className="text-muted-text ml-2 font-normal">{selectedIds.length}/2 selected</span>
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {optionalAreas.map(area => (
+                <label
+                  key={area.id}
+                  className="flex items-start gap-2 text-xs text-ink bg-surface border border-border rounded-md px-3 py-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(area.id)}
+                    onChange={() => toggleArea(area.id)}
+                    className="mt-0.5 accent-accent"
+                  />
+                  <span className="whitespace-normal break-words">
+                    {getAreaFullOptionLabel(area)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {isAdmin() && (
+            <div>
+              <label className="block text-xs font-medium text-ink mb-1.5">
+                Reason for recording or changing optional areas <span className="text-danger-text">*</span>
+              </label>
+              <textarea
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+                rows={2}
+                required
+                placeholder="Explain why QUAMC Admin is recording or changing the optional areas"
+                className="form-input resize-y text-xs"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={saveMutation.isPending || selectedIds.length !== 2 || (isAdmin() && !reason.trim())}
+              className="text-xs font-semibold bg-accent text-panel px-3 py-1.5 rounded-md hover:opacity-90 disabled:opacity-50"
+            >
+              {saveMutation.isPending ? 'Saving…' : 'Save optional areas'}
+            </button>
+            {editing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false)
+                  setDraftIds(null)
+                  setReason('')
+                  setError('')
+                }}
+                className="text-xs font-medium text-muted-text hover:text-ink border border-border bg-panel px-3 py-1.5 rounded-md"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
 

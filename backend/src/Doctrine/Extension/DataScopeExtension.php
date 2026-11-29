@@ -41,6 +41,9 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
         if (ComplianceActivity::class === $resourceClass && ($operation instanceof Patch || $operation instanceof Delete)) {
             return;
         }
+        if (AccreditationCycle::class === $resourceClass && $operation instanceof Patch) {
+            return;
+        }
 
         $rootOperation = $context['root_operation'] ?? null;
         if (

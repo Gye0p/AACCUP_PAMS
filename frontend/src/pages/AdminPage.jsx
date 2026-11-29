@@ -12,7 +12,13 @@ import {
   fetchAreas,
   resetUserPassword,
 } from '../api'
-import { formatDate, STATE_TEXT_CLASSES } from '../utils'
+import {
+  formatDate,
+  formatProgramTypeDescription,
+  getAreaFullOptionLabel,
+  getLevelThreeOptionalAreaCodes,
+  STATE_TEXT_CLASSES,
+} from '../utils'
 import Layout from '../components/Layout'
 
 export default function AdminPage() {
@@ -37,8 +43,8 @@ export default function AdminPage() {
     program: '',
     academicYear: '',
     sarReceivedDate: '',
-    programType: '',
     optionalAreaIds: [],
+    optionalAreasChangeReason: '',
   })
   const [formError, setFormError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -47,7 +53,7 @@ export default function AdminPage() {
     mutationFn: createCycle,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-cycles'] })
-      setForm({ program: '', academicYear: '', sarReceivedDate: '', programType: '', optionalAreaIds: [] })
+      setForm({ program: '', academicYear: '', sarReceivedDate: '', optionalAreaIds: [], optionalAreasChangeReason: '' })
       setFormError('')
       setSuccessMsg('Cycle launched. Accreditation areas were generated automatically.')
       setTimeout(() => setSuccessMsg(''), 5000)
@@ -57,36 +63,39 @@ export default function AdminPage() {
     }
   })
 
+  const selectedProgram = programs?.find(p => p['@id'] === form.program)
+  const accreditationLevel = selectedProgram?.accreditationLevel
+  const derivedProgramType = selectedProgram?.programType || ''
+
   const handleSubmit = (e) => {
     e.preventDefault()
     setFormError('')
-    const selectedProgram = programs?.find(p => p['@id'] === form.program)
-    const accreditationLevel = selectedProgram?.accreditationLevel
-    if (accreditationLevel === 'Level III') {
-      if (!form.programType) {
-        setFormError('Select whether this is an undergraduate or graduate program.')
+    if (accreditationLevel === 'Level III' && form.optionalAreaIds.length > 0) {
+      if (form.optionalAreaIds.length !== 2) {
+        setFormError('Select exactly two optional areas for Level III, or leave them unselected for the Program Head to choose.')
         return
       }
-      if (form.optionalAreaIds.length !== 2) {
-        setFormError('Select exactly two optional areas for Level III.')
+      if (!form.optionalAreasChangeReason.trim()) {
+        setFormError('Enter a reason when recording optional areas on the program\'s behalf.')
         return
       }
     }
-    createMutation.mutate({
+    const payload = {
       program: form.program,
       academicYear: form.academicYear,
       sarReceivedDate: new Date(form.sarReceivedDate).toISOString(),
-      programType: accreditationLevel === 'Level III' ? form.programType : null,
-      optionalAreaIds: accreditationLevel === 'Level III' ? form.optionalAreaIds : null,
-    })
+      optionalAreaIds: accreditationLevel === 'Level III' && form.optionalAreaIds.length === 2
+        ? form.optionalAreaIds
+        : null,
+    }
+    if (accreditationLevel === 'Level III' && form.optionalAreaIds.length === 2) {
+      payload.optionalAreasChangeReason = form.optionalAreasChangeReason.trim()
+    }
+    createMutation.mutate(payload)
   }
 
-  const selectedProgram = programs?.find(p => p['@id'] === form.program)
-  const accreditationLevel = selectedProgram?.accreditationLevel
   // Optional area codes for Level III
-  const level3OptionalCodes = form.programType === 'graduate'
-    ? ['STANDARD_VI', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
-    : ['STANDARD_V', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+  const level3OptionalCodes = getLevelThreeOptionalAreaCodes(derivedProgramType)
   const optionalAreas = areas.filter(a => level3OptionalCodes.includes(a.code))
 
   const toggleOptionalArea = (areaId) => {
@@ -140,8 +149,8 @@ export default function AdminPage() {
                   onChange={e => setForm(f => ({
                     ...f,
                     program: e.target.value,
-                    programType: '',
                     optionalAreaIds: [],
+                    optionalAreasChangeReason: '',
                   }))}
                   required
                   className="form-select"
@@ -161,29 +170,32 @@ export default function AdminPage() {
 
               {accreditationLevel === 'Level III' && (
                 <>
-                  <FormField label="Program type" required>
-                    <select
-                      value={form.programType}
-                      onChange={e => setForm(f => ({
-                        ...f,
-                        programType: e.target.value,
-                        optionalAreaIds: [],
-                      }))}
-                      required
-                      className="form-select"
-                    >
-                      <option value="">Select program type</option>
-                      <option value="undergraduate">Undergraduate — mandatory: Area III Instruction, Area VI Extension</option>
-                      <option value="graduate">Graduate — mandatory: Area III Instruction, Area V Research</option>
-                    </select>
+                  <FormField label="Program type">
+                    <div className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-ink whitespace-normal break-words">
+                      {formatProgramTypeDescription(derivedProgramType)}
+                    </div>
                   </FormField>
 
-                  {form.programType && (
+                  {derivedProgramType && (
                     <div>
-                      <label className="block text-xs font-medium text-ink mb-2">
-                        Select 2 optional areas
-                        <span className="text-muted-text ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-xs font-medium text-ink">
+                          Optional areas (optional at launch)
+                          <span className="text-muted-text ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
+                        </label>
+                        {form.optionalAreaIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setForm(f => ({ ...f, optionalAreaIds: [], optionalAreasChangeReason: '' }))}
+                            className="text-xs text-muted-text hover:text-ink underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-text mb-2">
+                        Leave unselected so the Program Head can choose, or pick 2 areas now on the program&apos;s behalf.
+                      </p>
                       <div className="space-y-1.5 max-h-56 overflow-y-auto">
                         {optionalAreas.map(area => (
                           <label
@@ -196,12 +208,28 @@ export default function AdminPage() {
                               onChange={() => toggleOptionalArea(area.id)}
                               className="mt-0.5 accent-accent"
                             />
-                            <span>
-                              {area.displayLabel || area.name}
+                            <span className="whitespace-normal break-words">
+                              {getAreaFullOptionLabel(area)}
                             </span>
                           </label>
                         ))}
                       </div>
+
+                      {form.optionalAreaIds.length > 0 && (
+                        <div className="mt-3">
+                          <label className="block text-xs font-medium text-ink mb-1.5">
+                            Reason for recording optional areas <span className="text-danger-text">*</span>
+                          </label>
+                          <textarea
+                            value={form.optionalAreasChangeReason}
+                            onChange={e => setForm(f => ({ ...f, optionalAreasChangeReason: e.target.value }))}
+                            rows={2}
+                            required={form.optionalAreaIds.length === 2}
+                            placeholder="Explain why QUAMC Admin is recording optional areas at launch"
+                            className="form-input resize-y text-xs"
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 </>

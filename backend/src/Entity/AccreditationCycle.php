@@ -106,6 +106,14 @@ class AccreditationCycle
     #[Groups(['cycle:read', 'cycle:write'])]
     private ?array $optionalAreaIds = null;
 
+    private bool $optionalAreaIdsProvided = false;
+
+    /** Transient reason supplied when QUAMC Admin records or changes optional areas on the program's behalf */
+    #[Groups(['cycle:write'])]
+    private ?string $optionalAreasChangeReason = null;
+
+    private bool $optionalAreasChangeReasonProvided = false;
+
     public function __construct()
     {
         $this->areaAssignments = new ArrayCollection();
@@ -171,5 +179,24 @@ class AccreditationCycle
     }
 
     public function getOptionalAreaIds(): ?array { return $this->optionalAreaIds; }
-    public function setOptionalAreaIds(?array $optionalAreaIds): static { $this->optionalAreaIds = $optionalAreaIds; return $this; }
+    public function setOptionalAreaIds(?array $optionalAreaIds): static
+    {
+        $this->optionalAreaIds = $optionalAreaIds !== null
+            ? array_values(array_map(static fn ($id) => is_numeric($id) ? (int) $id : $id, $optionalAreaIds))
+            : null;
+        $this->optionalAreaIdsProvided = true;
+        return $this;
+    }
+
+    public function isOptionalAreaIdsProvided(): bool { return $this->optionalAreaIdsProvided; }
+
+    public function getOptionalAreasChangeReason(): ?string { return $this->optionalAreasChangeReason; }
+    public function setOptionalAreasChangeReason(?string $optionalAreasChangeReason): static
+    {
+        $this->optionalAreasChangeReason = $optionalAreasChangeReason;
+        $this->optionalAreasChangeReasonProvided = true;
+        return $this;
+    }
+
+    public function isOptionalAreasChangeReasonProvided(): bool { return $this->optionalAreasChangeReasonProvided; }
 }

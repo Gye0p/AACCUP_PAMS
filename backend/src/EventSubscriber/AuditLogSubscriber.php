@@ -99,6 +99,9 @@ class AuditLogSubscriber implements EventSubscriber
             $id = method_exists($value, 'getId') ? $value->getId() : null;
             return ['type' => $value::class, 'id' => $id];
         }
+        if (is_array($value)) {
+            return $value;
+        }
         if (is_scalar($value) || $value === null) {
             return $value;
         }

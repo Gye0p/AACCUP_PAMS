@@ -99,6 +99,12 @@ class AccreditationCycleProcessorTest extends TestCase
         );
     }
 
+    public function testUnlockedOptionalAreaSelectionAllowsProgramHeadEdit(): void
+    {
+        AccreditationCycleProcessor::assertOptionalAreaSelectionEditable(false, true, false);
+        self::assertTrue(true);
+    }
+
     public function testLockedOptionalAreaSelectionRejectsProgramHeadEdit(): void
     {
         $this->expectException(UnprocessableEntityHttpException::class);

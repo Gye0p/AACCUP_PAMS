@@ -85,6 +85,29 @@ export function getAreaLabel(area) {
   return area.displayLabel || (area.areaNumber ? `Area ${area.areaNumber}` : area.name || 'Accreditation area')
 }
 
+export function getAreaFullOptionLabel(area) {
+  if (!area) return 'Accreditation area'
+  const label = getAreaLabel(area)
+  if (!area.name || label === area.name) return label
+  return `${label}: ${area.name}`
+}
+
+export function formatProgramTypeDescription(programType) {
+  if (programType === 'graduate') {
+    return 'Graduate (Mandatory: Area III: Curriculum and Instruction, Area V: Research)'
+  }
+  if (programType === 'undergraduate') {
+    return 'Undergraduate (Mandatory: Area III: Curriculum and Instruction, Area VI: Extension and Community Involvement)'
+  }
+  return 'Not set'
+}
+
+export function getLevelThreeOptionalAreaCodes(programType) {
+  return programType === 'graduate'
+    ? ['STANDARD_II', 'STANDARD_VI', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+    : ['STANDARD_II', 'STANDARD_V', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
+}
+
 export function isMandatoryAreaForCycle(area, cycle) {
   if (!area || !cycle) return false
   if (cycle.accreditationLevel === 'Level IV') return true
