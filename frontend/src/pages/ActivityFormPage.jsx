@@ -67,6 +67,8 @@ export default function ActivityFormPage() {
 
   const canSubmitForReview = editId && (isAdmin() || isProgramHead() || isAreaCoordinator())
     && (activity?.state === 'draft' || activity?.state === 'needs_revision')
+  const canReopen = editId && isAdmin()
+    && ['submitted', 'under_review', 'approved', 'completed'].includes(activity?.state)
 
   const mutation = useMutation({
     mutationFn: (data) => editId
@@ -236,6 +238,16 @@ export default function ActivityFormPage() {
                 className="border border-ok/30 bg-ok/5 text-ok-text font-medium text-sm px-4 py-2 rounded-md hover:bg-ok/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Submit for review
+              </button>
+            )}
+            {canReopen && (
+              <button
+                type="button"
+                onClick={() => handleTransition('reopen')}
+                disabled={mutation.isPending}
+                className="border border-warn/30 bg-warn/5 text-warn-text font-medium text-sm px-4 py-2 rounded-md hover:bg-warn/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Reopen for revision
               </button>
             )}
           </div>

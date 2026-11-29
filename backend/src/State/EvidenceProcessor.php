@@ -4,7 +4,7 @@ namespace App\State;
 
 use App\Entity\Evidence;
 use App\Entity\User;
-use App\Repository\AreaCoordinatorAssignmentRepository;
+use App\Security\EvidenceUploadGuard;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
@@ -17,7 +17,7 @@ class EvidenceProcessor implements ProcessorInterface
     public function __construct(
         private ProcessorInterface $innerProcessor,
         private Security $security,
-        private AreaCoordinatorAssignmentRepository $assignmentRepository,
+        private EvidenceUploadGuard $evidenceUploadGuard,
     ) {}
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
@@ -28,31 +28,7 @@ class EvidenceProcessor implements ProcessorInterface
                 throw new AccessDeniedHttpException('A valid authenticated user is required.');
             }
 
-            $areaAssignment = $data->getAreaAssignment()
-                ?? $data->getActivity()?->getAreaAssignment();
-
-            if (!$areaAssignment) {
-                throw new AccessDeniedHttpException('Evidence must belong to an activity or an area assignment.');
-            }
-
-            if ($this->security->isGranted('ROLE_AREA_COORDINATOR')
-                && !$this->security->isGranted('ROLE_QUAMC_ADMIN')) {
-                $assigned = $this->assignmentRepository->findOneBy([
-                    'areaCoordinator' => $user,
-                    'areaAssignment' => $areaAssignment,
-                ]);
-                if (!$assigned) {
-                    throw new AccessDeniedHttpException('You may only upload evidence to assigned areas.');
-                }
-            }
-
-            if ($this->security->isGranted('ROLE_PROGRAM_HEAD')
-                && !$this->security->isGranted('ROLE_QUAMC_ADMIN')) {
-                $cycleProgram = $areaAssignment->getCycle()->getProgram();
-                if ($user->getProgram() !== $cycleProgram) {
-                    throw new AccessDeniedHttpException('You may only upload evidence to your assigned program.');
-                }
-            }
+            $this->evidenceUploadGuard->assertCanUpload($user, $data->getActivity(), $data->getAreaAssignment());
         }
 
         return $this->innerProcessor->process($data, $operation, $uriVariables, $context);

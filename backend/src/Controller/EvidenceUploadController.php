@@ -4,9 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Evidence;
 use App\Entity\User;
-use App\Repository\AreaCoordinatorAssignmentRepository;
 use App\Repository\AreaAssignmentRepository;
 use App\Repository\ComplianceActivityRepository;
+use App\Security\EvidenceUploadGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -26,7 +26,7 @@ class EvidenceUploadController extends AbstractController
         private EntityManagerInterface $entityManager,
         private ComplianceActivityRepository $activityRepository,
         private AreaAssignmentRepository $areaAssignmentRepository,
-        private AreaCoordinatorAssignmentRepository $coordinatorAssignmentRepository,
+        private EvidenceUploadGuard $evidenceUploadGuard,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -71,6 +71,7 @@ class EvidenceUploadController extends AbstractController
 
         $activityId = $request->request->get('activityId');
         $areaAssignmentId = $request->request->get('areaAssignmentId');
+        $activity = null;
         $areaAssignment = null;
 
         $evidence = new Evidence();
@@ -79,7 +80,6 @@ class EvidenceUploadController extends AbstractController
             if (!$activity) {
                 throw new NotFoundHttpException('Compliance activity not found.');
             }
-            $areaAssignment = $activity->getAreaAssignment();
             $evidence->setActivity($activity);
         } elseif ($areaAssignmentId) {
             $areaAssignment = $this->areaAssignmentRepository->find((int) $areaAssignmentId);
@@ -91,21 +91,7 @@ class EvidenceUploadController extends AbstractController
             throw new BadRequestHttpException('An activity or area assignment is required.');
         }
 
-        if ($this->isGranted('ROLE_AREA_COORDINATOR') && !$this->isGranted('ROLE_QUAMC_ADMIN')) {
-            $assigned = $this->coordinatorAssignmentRepository->findOneBy([
-                'areaCoordinator' => $user,
-                'areaAssignment' => $areaAssignment,
-            ]);
-            if (!$assigned) {
-                throw new AccessDeniedHttpException('You may only upload evidence to assigned areas.');
-            }
-        } elseif ($this->isGranted('ROLE_PROGRAM_HEAD') && !$this->isGranted('ROLE_QUAMC_ADMIN')) {
-            if ($user->getProgram() !== $areaAssignment->getCycle()->getProgram()) {
-                throw new AccessDeniedHttpException('You may only upload evidence to your assigned program.');
-            }
-        } elseif (!$this->isGranted('ROLE_QUAMC_ADMIN')) {
-            throw new AccessDeniedHttpException('You are not allowed to upload evidence.');
-        }
+        $this->evidenceUploadGuard->assertCanUpload($user, $activity, $areaAssignment);
 
         $evidence->setFile($file);
         $evidence->setOriginalName((string) ($request->request->get('originalName') ?: $file->getClientOriginalName()));

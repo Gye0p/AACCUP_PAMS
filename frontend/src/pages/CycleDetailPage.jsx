@@ -173,9 +173,12 @@ export function AreaAccordionItem({
   cycleDeadline, canAct, canEditActivity, canUploadAreaEvidence,
   canManageSarRecommendations = false,
 }) {
+  const { isAdmin, isProgramHead, isAreaCoordinator } = useAuth()
   const aa = areaAssignment
   const queryClient = useQueryClient()
   const [deleteError, setDeleteError] = useState('')
+  const canUploadActivityEvidence = isAdmin() || isProgramHead() || isAreaCoordinator()
+  const isCycleActive = !cycle?.status || cycle.status === 'active'
 
   const deleteMutation = useMutation({
     mutationFn: deleteActivity,
@@ -400,7 +403,7 @@ export function AreaAccordionItem({
                 New activity
               </Link>
             )}
-            {canUploadAreaEvidence && (
+            {canUploadAreaEvidence && isCycleActive && (
               <Link
                 to={`/evidence/area/${aa.id}`}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/30 bg-accent/5 hover:bg-accent/10 px-3 py-1.5 rounded-md transition-colors"
@@ -466,15 +469,17 @@ export function AreaAccordionItem({
                         </span>
                       </td>
                       <td className="px-3 py-2.5">
-                        <Link
-                          to={`/evidence/activity/${act.id}`}
-                          className="text-xs text-muted-text hover:text-accent transition-colors inline-flex items-center gap-1"
-                        >
-                          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                          </svg>
-                          Upload
-                        </Link>
+                        {canUploadActivityEvidence && (act.state === 'draft' || act.state === 'needs_revision') && (
+                          <Link
+                            to={`/evidence/activity/${act.id}`}
+                            className="text-xs text-muted-text hover:text-accent transition-colors inline-flex items-center gap-1"
+                          >
+                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            Upload
+                          </Link>
+                        )}
                       </td>
                       {canEditActivity && (
                         <td className="px-3 py-2.5 text-right">

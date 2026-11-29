@@ -80,7 +80,7 @@ class ComplianceActivity
     #[Groups(['activity:read', 'cycle:read'])]
     private string $state = self::STATE_DRAFT;
 
-    /** Transition to apply: submit | start_review | request_revision | approve | complete */
+    /** Transition to apply: submit | start_review | request_revision | approve | complete | reopen */
     #[Groups(['activity:write'])]
     private ?string $transition = null;
 

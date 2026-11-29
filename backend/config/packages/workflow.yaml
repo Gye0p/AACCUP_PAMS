@@ -33,3 +33,6 @@ framework:
                 complete:
                     from: approved
                     to: completed
+                reopen:
+                    from: [submitted, under_review, approved, completed]
+                    to: needs_revision
