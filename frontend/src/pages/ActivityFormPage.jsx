@@ -59,6 +59,8 @@ export default function ActivityFormPage() {
   }, [activity])
 
   const [error, setError] = useState('')
+  const [reopenReason, setReopenReason] = useState('')
+  const [showReopenForm, setShowReopenForm] = useState(false)
   const maxDate = deadline ? formatDateShort(deadline) : ''
   const deadlineDisplay = deadline ? formatDate(deadline) : null
   const deadlineUrgencyClass = deadlineDisplay && activity
@@ -96,9 +98,9 @@ export default function ActivityFormPage() {
     mutation.mutate(payload)
   }
 
-  const handleTransition = (transition) => {
+  const handleTransition = (transition, extra = {}) => {
     setError('')
-    mutation.mutate({ transition })
+    mutation.mutate({ transition, ...extra })
   }
 
   return (
@@ -215,7 +217,7 @@ export default function ActivityFormPage() {
           </div>
 
           {/* Actions — only show what current role can do */}
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -240,10 +242,10 @@ export default function ActivityFormPage() {
                 Submit for review
               </button>
             )}
-            {canReopen && (
+            {canReopen && !showReopenForm && (
               <button
                 type="button"
-                onClick={() => handleTransition('reopen')}
+                onClick={() => setShowReopenForm(true)}
                 disabled={mutation.isPending}
                 className="border border-warn/30 bg-warn/5 text-warn-text font-medium text-sm px-4 py-2 rounded-md hover:bg-warn/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -251,6 +253,39 @@ export default function ActivityFormPage() {
               </button>
             )}
           </div>
+
+          {canReopen && showReopenForm && (
+            <div className="rounded-md border border-warn/30 bg-surface p-4 space-y-2.5">
+              <label htmlFor="reopen-reason" className="block text-xs font-medium text-ink">
+                Reason for reopening <span className="text-danger-text">*</span>
+              </label>
+              <textarea
+                id="reopen-reason"
+                value={reopenReason}
+                onChange={e => setReopenReason(e.target.value)}
+                placeholder="Describe why this activity needs revision (required)"
+                rows={2}
+                className="w-full border border-border bg-panel rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted-text focus:outline-none focus:border-warn focus:ring-2 focus:ring-warn/15 transition resize-y"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleTransition('reopen', { reopenReason: reopenReason.trim() })}
+                  disabled={!reopenReason.trim() || mutation.isPending}
+                  className="border border-warn/30 bg-warn/5 text-warn-text font-medium text-sm px-4 py-2 rounded-md hover:bg-warn/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {mutation.isPending ? 'Reopening…' : 'Confirm reopen'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowReopenForm(false); setReopenReason('') }}
+                  className="text-sm font-medium text-muted-text hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </Layout>

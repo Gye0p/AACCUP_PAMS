@@ -14,12 +14,13 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
- * Shared authorization and workflow-lock enforcement for both evidence upload paths
- * (/api/evidence/upload controller and /api/evidence API Platform processor).
+ * Shared authorization and workflow-lock enforcement for evidence mutation paths
+ * (/api/evidence/upload controller, /api/evidence POST processor, and DELETE remove processor).
  */
 final class EvidenceUploadGuard
 {
     public const LOCKED_ACTIVITY_MESSAGE = "Evidence can't be changed while an activity is under review or after approval";
+    public const INACTIVE_CYCLE_AREA_MESSAGE = 'Area-level evidence can only be changed while the cycle is active.';
 
     public function __construct(
         private Security $security,
@@ -27,6 +28,11 @@ final class EvidenceUploadGuard
     ) {}
 
     public function assertCanUpload(User $user, ?ComplianceActivity $activity, ?AreaAssignment $areaAssignment): void
+    {
+        $this->assertCanModify($user, $activity, $areaAssignment);
+    }
+
+    public function assertCanModify(User $user, ?ComplianceActivity $activity, ?AreaAssignment $areaAssignment): void
     {
         $targetArea = $areaAssignment ?? $activity?->getAreaAssignment();
         if (!$targetArea instanceof AreaAssignment) {
@@ -39,14 +45,14 @@ final class EvidenceUploadGuard
                 'areaAssignment' => $targetArea,
             ]);
             if ($assigned === null) {
-                throw new AccessDeniedHttpException('You may only upload evidence to assigned areas.');
+                throw new AccessDeniedHttpException('You may only modify evidence in assigned areas.');
             }
         } elseif ($this->security->isGranted('ROLE_PROGRAM_HEAD') && !$this->security->isGranted('ROLE_QUAMC_ADMIN')) {
             if ($user->getProgram() !== $targetArea->getCycle()?->getProgram()) {
-                throw new AccessDeniedHttpException('You may only upload evidence to your assigned program.');
+                throw new AccessDeniedHttpException('You may only modify evidence in your assigned program.');
             }
         } elseif (!$this->security->isGranted('ROLE_QUAMC_ADMIN')) {
-            throw new AccessDeniedHttpException('You are not allowed to upload evidence.');
+            throw new AccessDeniedHttpException('You are not allowed to modify evidence.');
         }
 
         if ($activity !== null) {
@@ -58,7 +64,7 @@ final class EvidenceUploadGuard
         }
 
         if ($targetArea->getCycle()?->getStatus() !== AccreditationCycle::STATUS_ACTIVE) {
-            throw new UnprocessableEntityHttpException('Area-level evidence can only be uploaded while the cycle is active.');
+            throw new UnprocessableEntityHttpException(self::INACTIVE_CYCLE_AREA_MESSAGE);
         }
     }
 }

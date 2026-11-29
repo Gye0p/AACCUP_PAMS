@@ -5,6 +5,7 @@ namespace App\State;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use App\Entity\AuditLog;
 use App\Entity\ComplianceActivity;
 use App\Entity\Notification;
 use App\Entity\User;
@@ -50,6 +51,24 @@ class ComplianceActivityProcessor implements ProcessorInterface
             $previousState = $data->getState();
             $transition = $data->getTransition();
 
+            if ($operation instanceof Post && $data->getCreatedBy() === null) {
+                $actor = $this->security->getUser();
+                if ($actor instanceof User) {
+                    $data->setCreatedBy($actor);
+                }
+            }
+
+            if ($transition === 'reopen') {
+                $reason = trim((string) ($data->getReopenReason() ?? ''));
+                if (!$data->isReopenReasonProvided() || $reason === '') {
+                    throw new UnprocessableEntityHttpException('A reason is required to reopen an activity.');
+                }
+                $data->setReopenReason($reason);
+            } else {
+                $previous = $context['previous_data'] ?? null;
+                $data->setReopenReason($previous instanceof ComplianceActivity ? $previous->getReopenReason() : null);
+            }
+
             // Handle Workflow Transitions
             if ($transition) {
                 if ($this->complianceActivityStateMachine->can($data, $transition)) {
@@ -61,8 +80,11 @@ class ComplianceActivityProcessor implements ProcessorInterface
 
             $result = $this->innerProcessor->process($data, $operation, $uriVariables, $context);
 
-            // Fire notifications after persist
+            // Fire notifications and explicit reopen audit entry after persist
             if ($transition) {
+                if ($transition === 'reopen') {
+                    $this->recordReopenAuditLog($data, $previousState);
+                }
                 $this->sendActivityNotifications($data, $transition);
                 $this->entityManager->flush();
             }
@@ -111,7 +133,44 @@ class ComplianceActivityProcessor implements ProcessorInterface
                 sprintf('Activity "%s" has been approved.', $activity->getTitle()),
                 $link
             );
+        } elseif ($transition === 'reopen') {
+            $recipients = [];
+            $creator = $activity->getCreatedBy();
+            if ($creator instanceof User && $creator->getId() !== null) {
+                $recipients[$creator->getId()] = $creator;
+            }
+            $iaAssignments = $this->assignmentRepository->findBy(['areaAssignment' => $assignment]);
+            foreach ($iaAssignments as $iaAssignment) {
+                $ia = $iaAssignment->getInternalAccreditor();
+                if ($ia instanceof User && $ia->getId() !== null) {
+                    $recipients[$ia->getId()] = $ia;
+                }
+            }
+            if ($recipients !== []) {
+                $this->notificationService->notifyMany(
+                    array_values($recipients),
+                    Notification::TYPE_ACTIVITY_REOPENED,
+                    sprintf('Activity "%s" has been reopened: %s', $activity->getTitle(), (string) $activity->getReopenReason()),
+                    $link
+                );
+            }
         }
+    }
+
+    private function recordReopenAuditLog(ComplianceActivity $activity, string $previousState): void
+    {
+        $actor = $this->security->getUser();
+        $audit = (new AuditLog())
+            ->setActor($actor instanceof User ? $actor : null)
+            ->setAction('reopen')
+            ->setEntityType(ComplianceActivity::class)
+            ->setEntityId($activity->getId() !== null ? (string) $activity->getId() : null)
+            ->setChanges([
+                'state' => [$previousState, $activity->getState()],
+                'reason' => $activity->getReopenReason(),
+                'reopenedAt' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
+            ]);
+        $this->entityManager->persist($audit);
     }
 
     private function authorize(ComplianceActivity $activity, Operation $operation): void

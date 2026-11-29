@@ -88,6 +88,17 @@ class ComplianceActivity
     #[Groups(['activity:read', 'cycle:read', 'activity:write'])]
     private ?string $iaComments = null;
 
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[Groups(['activity:read', 'cycle:read', 'activity:write'])]
+    private ?string $reopenReason = null;
+
+    private bool $reopenReasonProvided = false;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['activity:read'])]
+    private ?User $createdBy = null;
+
     #[ORM\OneToMany(targetEntity: Evidence::class, mappedBy: 'activity', cascade: ['remove'])]
     #[Groups(['activity:read', 'assignment:read'])]
     private Collection $evidences;
@@ -122,6 +133,19 @@ class ComplianceActivity
 
     public function getIaComments(): ?string { return $this->iaComments; }
     public function setIaComments(?string $iaComments): static { $this->iaComments = $iaComments; return $this; }
+
+    public function getReopenReason(): ?string { return $this->reopenReason; }
+    public function setReopenReason(?string $reopenReason): static
+    {
+        $this->reopenReason = $reopenReason;
+        $this->reopenReasonProvided = true;
+        return $this;
+    }
+
+    public function isReopenReasonProvided(): bool { return $this->reopenReasonProvided; }
+
+    public function getCreatedBy(): ?User { return $this->createdBy; }
+    public function setCreatedBy(?User $createdBy): static { $this->createdBy = $createdBy; return $this; }
 
     public function getEvidences(): Collection { return $this->evidences; }
 }

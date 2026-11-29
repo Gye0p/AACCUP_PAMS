@@ -333,7 +333,7 @@ class EvidenceUploadTest extends ApiWebTestCase
                 'CONTENT_TYPE' => 'application/merge-patch+json',
                 'HTTP_ACCEPT' => 'application/ld+json',
             ],
-            content: json_encode(['transition' => 'reopen'], JSON_THROW_ON_ERROR),
+            content: json_encode(['transition' => 'reopen', 'reopenReason' => 'Missing evidence; reopening for revision.'], JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(200);
         $reopened = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);

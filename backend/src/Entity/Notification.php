@@ -30,6 +30,7 @@ class Notification
     public const TYPE_ACTIVITY_SUBMITTED = 'activity_submitted';
     public const TYPE_REVISION_REQUESTED = 'revision_requested';
     public const TYPE_ACTIVITY_APPROVED = 'activity_approved';
+    public const TYPE_ACTIVITY_REOPENED = 'activity_reopened';
     public const TYPE_AREA_APPROVED = 'area_approved';
     public const TYPE_DEADLINE_REMINDER = 'deadline_reminder';
     public const TYPE_OVERDUE = 'overdue';
