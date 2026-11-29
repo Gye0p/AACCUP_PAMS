@@ -13,7 +13,9 @@ use App\Entity\Evidence;
 use App\Entity\MonitoringReport;
 use App\Entity\Notification;
 use App\Entity\Program;
+use App\Entity\SarRecommendation;
 use App\Entity\User;
+use App\Repository\AreaCoordinatorAssignmentRepository;
 use App\Repository\InternalAccreditorAssignmentRepository;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -22,7 +24,8 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
 {
     public function __construct(
         private Security $security,
-        private InternalAccreditorAssignmentRepository $iaAssignmentRepository
+        private InternalAccreditorAssignmentRepository $iaAssignmentRepository,
+        private AreaCoordinatorAssignmentRepository $areaCoordinatorAssignmentRepository
     ) {}
 
     public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
@@ -64,9 +67,6 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
         if (
             ($this->security->isGranted('ROLE_PROGRAM_HEAD') && $user->getProgram() === null)
             || ($this->security->isGranted('ROLE_DEAN') && $user->getCollege() === null)
-            || ($this->security->isGranted('ROLE_AREA_COORDINATOR')
-                && $user->getCollege() === null
-                && $user->getProgram() === null)
         ) {
             $queryBuilder->andWhere('1 = 0');
             return;
@@ -74,6 +74,12 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
 
         if ($this->security->isGranted('ROLE_INTERNAL_ACCREDITOR')
             && $this->iaAssignmentRepository->findOneBy(['internalAccreditor' => $user]) === null) {
+            $queryBuilder->andWhere('1 = 0');
+            return;
+        }
+
+        if ($this->security->isGranted('ROLE_AREA_COORDINATOR')
+            && $this->areaCoordinatorAssignmentRepository->findOneBy(['areaCoordinator' => $user]) === null) {
             $queryBuilder->andWhere('1 = 0');
             return;
         }
@@ -113,7 +119,14 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
         // --- AREA COORDINATOR SCOPE ---
         // Area Coordinators see only the AreaAssignments (and activities) they are assigned to.
         if ($this->security->isGranted('ROLE_AREA_COORDINATOR')) {
-            if (AreaAssignment::class === $resourceClass) {
+            if (Program::class === $resourceClass) {
+                $queryBuilder->join('App\Entity\AccreditationCycle', 'ac_program_cycle', 'WITH', 'ac_program_cycle.program = ' . $rootAlias);
+                $queryBuilder->join('ac_program_cycle.areaAssignments', 'ac_program_area');
+                $queryBuilder->join('App\Entity\AreaCoordinatorAssignment', 'ac_program_link', 'WITH', 'ac_program_link.areaAssignment = ac_program_area');
+                $queryBuilder->andWhere('ac_program_link.areaCoordinator = :userId');
+                $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
+            } elseif (AreaAssignment::class === $resourceClass) {
                 $queryBuilder->join('App\Entity\AreaCoordinatorAssignment', 'aca', 'WITH', sprintf('aca.areaAssignment = %s.id', $rootAlias));
                 $queryBuilder->andWhere('aca.areaCoordinator = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
@@ -133,11 +146,25 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 );
                 $queryBuilder->andWhere('ev_aca.areaCoordinator = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
             } elseif (AccreditationCycle::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.areaAssignments', $rootAlias), 'aa_ac');
                 $queryBuilder->join('App\Entity\AreaCoordinatorAssignment', 'aca3', 'WITH', 'aca3.areaAssignment = aa_ac.id');
                 $queryBuilder->andWhere('aca3.areaCoordinator = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
+            } elseif (SarRecommendation::class === $resourceClass) {
+                $queryBuilder->join(sprintf('%s.areaAssignment', $rootAlias), 'ac_sar_area');
+                $queryBuilder->join('App\Entity\AreaCoordinatorAssignment', 'ac_sar_link', 'WITH', 'ac_sar_link.areaAssignment = ac_sar_area');
+                $queryBuilder->andWhere('ac_sar_link.areaCoordinator = :userId');
+                $queryBuilder->setParameter('userId', $user->getId());
+            } elseif (MonitoringReport::class === $resourceClass) {
+                $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'ac_report_cycle');
+                $queryBuilder->join('ac_report_cycle.areaAssignments', 'ac_report_area');
+                $queryBuilder->join('App\Entity\AreaCoordinatorAssignment', 'ac_report_link', 'WITH', 'ac_report_link.areaAssignment = ac_report_area');
+                $queryBuilder->andWhere('ac_report_link.areaCoordinator = :userId');
+                $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
             }
         }
 
@@ -186,6 +213,7 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 );
                 $queryBuilder->andWhere('iaa_cycle.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
             } elseif (AreaAssignment::class === $resourceClass) {
                 $queryBuilder->join(
                     'App\Entity\InternalAccreditorAssignment',
@@ -205,6 +233,19 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 );
                 $queryBuilder->andWhere('iaa2.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
+            } elseif (Evidence::class === $resourceClass) {
+                $queryBuilder->leftJoin(sprintf('%s.activity', $rootAlias), 'ia_evidence_activity');
+                $queryBuilder->leftJoin('ia_evidence_activity.areaAssignment', 'ia_evidence_activity_area');
+                $queryBuilder->leftJoin(sprintf('%s.areaAssignment', $rootAlias), 'ia_evidence_direct_area');
+                $queryBuilder->join(
+                    'App\Entity\InternalAccreditorAssignment',
+                    'ia_evidence_assignment',
+                    'WITH',
+                    '(ia_evidence_assignment.areaAssignment = ia_evidence_activity_area.id OR ia_evidence_assignment.areaAssignment = ia_evidence_direct_area.id)'
+                );
+                $queryBuilder->andWhere('ia_evidence_assignment.internalAccreditor = :userId');
+                $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
             } elseif (MonitoringReport::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'cycle_report_ia');
                 $queryBuilder->join('cycle_report_ia.areaAssignments', 'ia_report_area');
@@ -216,6 +257,7 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 );
                 $queryBuilder->andWhere('iaa3.internalAccreditor = :userId');
                 $queryBuilder->setParameter('userId', $user->getId());
+                $queryBuilder->distinct();
             }
         }
     }

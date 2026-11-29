@@ -1,176 +1,143 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
-use App\Entity\AaccupArea;
 use App\Entity\AccreditationCycle;
 use App\Entity\AreaAssignment;
-use App\Entity\College;
 use App\Entity\Evidence;
+use App\Entity\InternalAccreditorAssignment;
 use App\Entity\Program;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-class UnassignedInternalAccreditorTest extends WebTestCase
+/**
+ * Functional HTTP tests for Internal Accreditor endpoint authorization and
+ * area-level isolation on Gantt, report, and evidence download.
+ */
+class UnassignedInternalAccreditorTest extends ApiWebTestCase
 {
-    private KernelBrowser $client;
-    private EntityManagerInterface $entityManager;
-    private int $cycleId;
-    private int $evidenceId;
-    private string $token;
-    private Evidence $evidence;
-    private AreaAssignment $assignment;
-    private AccreditationCycle $cycle;
-    private AaccupArea $area;
     private Program $program;
-    private College $college;
+    private AccreditationCycle $cycle;
+    private AccreditationCycle $otherCycle;
+    private AreaAssignment $areaAssignmentA;
+    private AreaAssignment $areaAssignmentB;
+    private Evidence $evidenceA;
+    private Evidence $evidenceB;
     private User $ia;
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
-        $this->entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->beginTransaction();
+        parent::setUp();
 
-        $college = new College();
-        $college->setName('Test College');
-        $college->setCode('TEST');
+        $fixture = $this->createBaseCycleFixture('2026-2027');
+        $this->program = $fixture['program'];
+        $this->cycle = $fixture['cycle'];
+        $this->areaAssignmentA = $fixture['assignmentA'];
+        $this->areaAssignmentB = $fixture['assignmentB'];
 
-        $program = new Program();
-        $program->setName('Test Graduate Program');
-        $program->setCode('TESTGRAD');
-        $program->setCollege($college);
-        $program->setAccreditationLevel('Level III');
-        $program->setProgramType(Program::PROGRAM_TYPE_GRADUATE);
+        $this->ia = $this->createUser('ROLE_INTERNAL_ACCREDITOR');
+        $uploader = $this->createUser('ROLE_QUAMC_ADMIN');
 
-        $ia = new User();
-        $ia->setEmail('unassigned-ia-' . bin2hex(random_bytes(4)) . '@test.local');
-        $ia->setFirstName('Unassigned');
-        $ia->setLastName('Accreditor');
-        $ia->setRole('ROLE_INTERNAL_ACCREDITOR');
-        $ia->setIsActive(true);
-        $ia->setPassword(
-            $this->client->getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($ia, 'TestPassword123!')
-        );
+        $this->createApprovedActivity($this->areaAssignmentA, 'Area A Approved Activity');
+        $this->createApprovedActivity($this->areaAssignmentB, 'Area B Approved Activity');
 
-        $cycle = new AccreditationCycle();
-        $cycle->setProgram($program);
-        $cycle->setAcademicYear('2026-2027');
-        $cycle->setSarReceivedDate(new \DateTimeImmutable('2026-01-01'));
-        $cycle->setAccreditationLevel('Level III');
-        $cycle->setProgramType(Program::PROGRAM_TYPE_GRADUATE);
-        $cycle->setAccreditationPhase(AccreditationCycle::PHASE_2);
+        $this->evidenceA = $this->createEvidenceWithFile($this->areaAssignmentA, $uploader, 'area-a');
+        $this->evidenceB = $this->createEvidenceWithFile($this->areaAssignmentB, $uploader, 'area-b');
 
-        $area = new AaccupArea();
-        $area->setAreaNumber('III');
-        $area->setName('Instruction');
-        $area->setFramework(AaccupArea::FRAMEWORK_STANDARD_10);
-        $area->setCode('STANDARD_III');
-        $area->setSortOrder(3);
+        $this->otherCycle = (new AccreditationCycle())
+            ->setProgram($this->program)
+            ->setAcademicYear('2027-2028')
+            ->setSarReceivedDate(new \DateTimeImmutable('2027-01-01'))
+            ->setAccreditationLevel('Level III')
+            ->setProgramType(Program::PROGRAM_TYPE_GRADUATE)
+            ->setAccreditationPhase(AccreditationCycle::PHASE_2);
+        $otherCycleArea = (new AreaAssignment())->setCycle($this->otherCycle)->setArea($fixture['areaB']);
 
-        $assignment = new AreaAssignment();
-        $assignment->setCycle($cycle);
-        $assignment->setArea($area);
-
-        $evidence = new Evidence();
-        $evidence->setAreaAssignment($assignment);
-        $evidence->setOriginalName('test.pdf');
-        $evidence->setFileName('test.pdf');
-        $evidence->setFileSize(10);
-        $evidence->setMimeType('application/pdf');
-        $evidence->setUploadedAt(new \DateTimeImmutable());
-        $evidence->setUploadedBy($ia);
-
-        $this->entityManager->persist($college);
-        $this->entityManager->persist($program);
-        $this->entityManager->persist($ia);
-        $this->entityManager->persist($area);
-        $this->entityManager->persist($cycle);
-        $this->entityManager->persist($assignment);
-        $this->entityManager->persist($evidence);
-        $this->entityManager->flush();
-        $this->entityManager->commit();
-
-        $this->evidence = $evidence;
-        $this->assignment = $assignment;
-        $this->cycle = $cycle;
-        $this->area = $area;
-        $this->program = $program;
-        $this->college = $college;
-        $this->ia = $ia;
-
-        $this->cycleId = (int) $cycle->getId();
-        $this->evidenceId = (int) $evidence->getId();
-        $this->token = $this->login($ia->getEmail(), 'TestPassword123!');
-    }
-
-    protected function tearDown(): void
-    {
-        $this->entityManager->clear();
-        $evidence = $this->entityManager->find(Evidence::class, $this->evidenceId);
-        $assignment = $this->entityManager->find(AreaAssignment::class, $this->assignment->getId());
-        $cycle = $this->entityManager->find(AccreditationCycle::class, $this->cycleId);
-        $ia = $this->entityManager->find(User::class, $this->ia->getId());
-        $area = $this->entityManager->find(AaccupArea::class, $this->area->getId());
-        $program = $this->entityManager->find(Program::class, $this->program->getId());
-        $college = $this->entityManager->find(College::class, $this->college->getId());
-        foreach ([$evidence, $assignment, $cycle, $ia, $area, $program, $college] as $entity) {
-            if ($entity !== null) {
-                $this->entityManager->remove($entity);
-            }
-        }
-        $this->entityManager->flush();
-        parent::tearDown();
+        $this->em->persist($this->otherCycle);
+        $this->em->persist($otherCycleArea);
+        $this->em->flush();
     }
 
     public function testGanttDeniesUnassignedInternalAccreditor(): void
     {
-        $this->client->request(
-            'GET',
-            '/api/gantt/' . $this->cycleId,
-            server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token]
-        );
+        $token = $this->login($this->ia->getEmail());
+
+        $this->requestWithToken('GET', '/api/gantt/' . $this->cycle->getId(), $token);
 
         self::assertResponseStatusCodeSame(403);
     }
 
     public function testReportDeniesUnassignedInternalAccreditor(): void
     {
-        $this->client->request(
-            'GET',
-            '/api/report/' . $this->cycleId,
-            server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token]
-        );
+        $token = $this->login($this->ia->getEmail());
+
+        $this->requestWithToken('GET', '/api/report/' . $this->cycle->getId(), $token);
 
         self::assertResponseStatusCodeSame(403);
     }
 
     public function testEvidenceDownloadDeniesUnassignedInternalAccreditor(): void
     {
-        $this->client->request(
-            'GET',
-            '/api/evidence/' . $this->evidenceId . '/download',
-            server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token]
-        );
+        $token = $this->login($this->ia->getEmail());
+
+        $this->requestWithToken('GET', '/api/evidence/' . $this->evidenceA->getId() . '/download', $token);
 
         self::assertResponseStatusCodeSame(403);
     }
 
-    private function login(string $email, string $password): string
+    public function testAssignedInternalAccreditorGets200OnAssignedCycleAndScopedGanttActivities(): void
     {
-        $this->client->request(
-            'POST',
-            '/api/auth/login',
-            server: ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode(['email' => $email, 'password' => $password], JSON_THROW_ON_ERROR)
-        );
+        $this->assignIaToArea($this->areaAssignmentA);
+        $token = $this->login($this->ia->getEmail());
 
-        self::assertResponseIsSuccessful();
-        $data = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertArrayHasKey('token', $data);
-        return $data['token'];
+        $this->requestWithToken('GET', '/api/gantt/' . $this->cycle->getId(), $token);
+        self::assertResponseStatusCodeSame(200);
+
+        $tasks = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $taskNames = array_column($tasks, 'name');
+        self::assertCount(1, $taskNames);
+        self::assertStringContainsString('Area A Approved Activity', $taskNames[0]);
+
+        $this->requestWithToken('GET', '/api/gantt/' . $this->otherCycle->getId(), $token);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAssignedInternalAccreditorGets200OnAssignedCycleReportAnd403OnUnassignedCycle(): void
+    {
+        $this->assignIaToArea($this->areaAssignmentA);
+        $token = $this->login($this->ia->getEmail());
+
+        $this->requestWithToken('GET', '/api/report/' . $this->cycle->getId(), $token);
+        self::assertResponseStatusCodeSame(200);
+        self::assertResponseHeaderSame('content-type', 'application/pdf');
+        self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
+
+        $this->requestWithToken('GET', '/api/report/' . $this->otherCycle->getId(), $token);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAssignedInternalAccreditorGets200ForAssignedAreaEvidenceAnd403ForAnotherAreaInSameCycle(): void
+    {
+        $this->assignIaToArea($this->areaAssignmentA);
+        $token = $this->login($this->ia->getEmail());
+
+        $this->requestWithToken('GET', '/api/evidence/' . $this->evidenceA->getId() . '/download', $token);
+        self::assertResponseStatusCodeSame(200);
+
+        // Same cycle, unassigned area: must still return 403.
+        $this->requestWithToken('GET', '/api/evidence/' . $this->evidenceB->getId() . '/download', $token);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function assignIaToArea(AreaAssignment $areaAssignment): void
+    {
+        $assignment = (new InternalAccreditorAssignment())
+            ->setInternalAccreditor($this->ia)
+            ->setProgram($this->program)
+            ->setAreaAssignment($areaAssignment);
+
+        $this->em->persist($assignment);
+        $this->em->flush();
     }
 }

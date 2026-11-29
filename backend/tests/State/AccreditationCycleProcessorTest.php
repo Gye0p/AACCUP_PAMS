@@ -7,6 +7,7 @@ use App\Entity\AreaAssignment;
 use App\Entity\InternalAccreditorAssignment;
 use App\Entity\AreaCoordinatorAssignment;
 use App\Entity\User;
+use App\Repository\AreaCoordinatorAssignmentRepository;
 use App\Repository\InternalAccreditorAssignmentRepository;
 use App\Doctrine\Extension\DataScopeExtension;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
@@ -187,7 +188,8 @@ class AccreditationCycleProcessorTest extends TestCase
         $builder->expects($this->atLeastOnce())->method('andWhere')->with('1 = 0');
 
         $queryNameGenerator = $this->createMock(QueryNameGeneratorInterface::class);
-        $scope = new DataScopeExtension($security, $iaRepo);
+        $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
+        $scope = new DataScopeExtension($security, $iaRepo, $acRepo);
 
         $scope->applyToCollection(
             $builder,
@@ -201,9 +203,16 @@ class AccreditationCycleProcessorTest extends TestCase
         );
     }
 
+    /**
+     * ROLE_PROGRAM_HEAD with no program and ROLE_DEAN with no college must see
+     * no data: DataScopeExtension injects "1 = 0".
+     *
+     * ROLE_AREA_COORDINATOR is intentionally excluded here because Area Coordinator
+     * access is decided by AreaCoordinatorAssignment records, not User.college/program.
+     */
     public function testScopedRoleWithNoCollegeOrProgramSeesNoData(): void
     {
-        foreach (['ROLE_PROGRAM_HEAD', 'ROLE_DEAN', 'ROLE_AREA_COORDINATOR'] as $role) {
+        foreach (['ROLE_PROGRAM_HEAD', 'ROLE_DEAN'] as $role) {
             $user = new User();
             $user->setRole($role);
 
@@ -218,7 +227,8 @@ class AccreditationCycleProcessorTest extends TestCase
             $builder->method('getRootAliases')->willReturn(['root']);
             $builder->expects($this->once())->method('andWhere')->with('1 = 0');
 
-            $scope = new DataScopeExtension($security, $iaRepo);
+            $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
+            $scope = new DataScopeExtension($security, $iaRepo, $acRepo);
             $scope->applyToCollection(
                 $builder,
                 $this->createMock(QueryNameGeneratorInterface::class),
@@ -227,19 +237,71 @@ class AccreditationCycleProcessorTest extends TestCase
         }
     }
 
-    public function testAreaCoordinatorScopesThroughAreaAssignmentNotCollegeOrProgram(): void
+    /**
+     * An Area Coordinator with no AreaCoordinatorAssignment at all must see
+     * no data: the unassigned-AC early-exit in DataScopeExtension injects
+     * "1 = 0".
+     */
+    public function testUnassignedAreaCoordinatorSeesNoData(): void
     {
-        $areaCoordinator = new User();
-        $areaCoordinator->setRole('ROLE_AREA_COORDINATOR');
+        $user = new User();
+        $user->setRole('ROLE_AREA_COORDINATOR');
 
-        $assignedArea = new AreaAssignment();
-        $otherArea = new AreaAssignment();
+        $security = $this->createMock(Security::class);
+        $security->method('getUser')->willReturn($user);
+        $security->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_AREA_COORDINATOR'
+        );
 
-        $assignment = new AreaCoordinatorAssignment();
-        $assignment->setAreaCoordinator($areaCoordinator);
-        $assignment->setAreaAssignment($assignedArea);
+        $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
+        $acRepo->method('findOneBy')->willReturn(null);
 
-        self::assertSame($assignedArea, $assignment->getAreaAssignment());
-        self::assertNotSame($otherArea, $assignment->getAreaAssignment());
+        $builder = $this->createMock(QueryBuilder::class);
+        $builder->method('getRootAliases')->willReturn(['root']);
+        $builder->expects($this->once())->method('andWhere')->with('1 = 0');
+
+        $scope = new DataScopeExtension($security, $iaRepo, $acRepo);
+        $scope->applyToCollection(
+            $builder,
+            $this->createMock(QueryNameGeneratorInterface::class),
+            \App\Entity\AccreditationCycle::class
+        );
+    }
+
+    /**
+     * An Area Coordinator with an AreaCoordinatorAssignment and null college/program
+     * must not hit "1 = 0"; DataScopeExtension must join AreaCoordinatorAssignment.
+     * (End-to-end HTTP tests live in AreaCoordinatorScopeTest.)
+     */
+    public function testAssignedAreaCoordinatorWithNullCollegeAndProgramScopesByAssignment(): void
+    {
+        $user = new User();
+        $user->setRole('ROLE_AREA_COORDINATOR');
+        $userReflection = new \ReflectionProperty(User::class, 'id');
+        $userReflection->setValue($user, 42);
+
+        $security = $this->createMock(Security::class);
+        $security->method('getUser')->willReturn($user);
+        $security->method('isGranted')->willReturnCallback(
+            fn (string $role) => $role === 'ROLE_AREA_COORDINATOR'
+        );
+
+        $iaRepo = $this->createMock(InternalAccreditorAssignmentRepository::class);
+        $acRepo = $this->createMock(AreaCoordinatorAssignmentRepository::class);
+        $acRepo->method('findOneBy')->willReturn(new AreaCoordinatorAssignment());
+
+        $builder = $this->createMock(QueryBuilder::class);
+        $builder->method('getRootAliases')->willReturn(['root']);
+        $builder->expects($this->atLeastOnce())->method('join')->willReturnSelf();
+        $builder->expects($this->once())->method('andWhere')->with('aca.areaCoordinator = :userId')->willReturnSelf();
+        $builder->expects($this->once())->method('setParameter')->with('userId', 42)->willReturnSelf();
+
+        $scope = new DataScopeExtension($security, $iaRepo, $acRepo);
+        $scope->applyToCollection(
+            $builder,
+            $this->createMock(QueryNameGeneratorInterface::class),
+            AreaAssignment::class
+        );
     }
 }
