@@ -58,7 +58,7 @@ export default function GanttPage() {
       {/* Breadcrumb + header */}
       <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
         <div>
-          <nav className="flex items-center gap-2 text-xs text-muted mb-2">
+          <nav className="flex items-center gap-2 text-xs text-muted-text mb-2">
             <Link to={`/cycles/${id}`} className="hover:text-ink transition-colors">
               Cycle details
             </Link>
@@ -68,7 +68,7 @@ export default function GanttPage() {
             <span>Compliance schedule</span>
           </nav>
           <h1 className="text-lg font-semibold text-ink">Compliance schedule</h1>
-          <p className="text-sm text-muted mt-1">
+          <p className="text-sm text-muted-text mt-1">
             Approved and completed activities for this cycle.
           </p>
         </div>
@@ -80,7 +80,7 @@ export default function GanttPage() {
           {/* College */}
           {uniqueColleges.length > 1 && (
             <>
-              <label className="text-xs text-muted">College</label>
+              <label className="text-xs text-muted-text">College</label>
               <select
                 value={filterCollege}
                 onChange={e => { setFilterCollege(e.target.value); setFilterProgram(''); setFilterArea('') }}
@@ -97,7 +97,7 @@ export default function GanttPage() {
           {/* Program */}
           {uniquePrograms.length > 1 && (
             <>
-              <label className="text-xs text-muted">Program</label>
+              <label className="text-xs text-muted-text">Program</label>
               <select
                 value={filterProgram}
                 onChange={e => { setFilterProgram(e.target.value); setFilterArea('') }}
@@ -114,7 +114,7 @@ export default function GanttPage() {
           {/* Area */}
           {uniqueAreas.length > 1 && (
             <>
-              <label className="text-xs text-muted">Area</label>
+              <label className="text-xs text-muted-text">Area</label>
               <select
                 value={filterArea}
                 onChange={e => setFilterArea(e.target.value)}
@@ -131,7 +131,7 @@ export default function GanttPage() {
           {anyFilter && (
             <button
               onClick={clearAll}
-              className="text-xs text-muted hover:text-ink underline"
+              className="text-xs text-muted-text hover:text-ink underline"
             >
               Clear all
             </button>
@@ -168,7 +168,7 @@ export default function GanttPage() {
             </svg>
           </div>
           <p className="text-sm font-medium text-ink mb-1">No schedule data</p>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-text">
             Approved and completed activities will appear in the chart once available.
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function GanttPage() {
       {!isLoading && filteredTasks.length > 0 && (
         <>
           {/* Legend */}
-          <div className="flex items-center gap-5 mb-3 text-xs text-muted">
+          <div className="flex items-center gap-5 mb-3 text-xs text-muted-text">
             <div className="flex items-center gap-1.5">
               <span className="inline-block w-3 h-2.5 rounded-sm bg-accent" />
               Approved
@@ -204,7 +204,7 @@ export default function GanttPage() {
 
       {/* Filtered empty */}
       {!isLoading && tasks.length > 0 && filteredTasks.length === 0 && (
-        <p className="text-sm text-muted text-center py-8">
+        <p className="text-sm text-muted-text text-center py-8">
           No activities match the current filters.
         </p>
       )}
