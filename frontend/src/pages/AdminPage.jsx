@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   createInternalAccreditorAssignment,
@@ -9,14 +10,11 @@ import {
   fetchAreaAssignments,
   fetchPrograms,
   fetchUsers,
-  fetchAreas,
   resetUserPassword,
 } from '../api'
 import {
   formatDate,
   formatProgramTypeDescription,
-  getAreaFullOptionLabel,
-  getLevelThreeOptionalAreaCodes,
   STATE_TEXT_CLASSES,
 } from '../utils'
 import Layout from '../components/Layout'
@@ -34,17 +32,10 @@ export default function AdminPage() {
     queryFn: fetchPrograms,
   })
 
-  const { data: areas = [] } = useQuery({
-    queryKey: ['aaccup-areas'],
-    queryFn: fetchAreas,
-  })
-
   const [form, setForm] = useState({
     program: '',
     academicYear: '',
     sarReceivedDate: '',
-    optionalAreaIds: [],
-    optionalAreasChangeReason: '',
   })
   const [formError, setFormError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -53,7 +44,7 @@ export default function AdminPage() {
     mutationFn: createCycle,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-cycles'] })
-      setForm({ program: '', academicYear: '', sarReceivedDate: '', optionalAreaIds: [], optionalAreasChangeReason: '' })
+      setForm({ program: '', academicYear: '', sarReceivedDate: '' })
       setFormError('')
       setSuccessMsg('Cycle launched. Accreditation areas were generated automatically.')
       setTimeout(() => setSuccessMsg(''), 5000)
@@ -70,42 +61,10 @@ export default function AdminPage() {
   const handleSubmit = (e) => {
     e.preventDefault()
     setFormError('')
-    if (accreditationLevel === 'Level III' && form.optionalAreaIds.length > 0) {
-      if (form.optionalAreaIds.length !== 2) {
-        setFormError('Select exactly two optional areas for Level III, or leave them unselected for the Program Head to choose.')
-        return
-      }
-      if (!form.optionalAreasChangeReason.trim()) {
-        setFormError('Enter a reason when recording optional areas on the program\'s behalf.')
-        return
-      }
-    }
-    const payload = {
+    createMutation.mutate({
       program: form.program,
       academicYear: form.academicYear,
       sarReceivedDate: new Date(form.sarReceivedDate).toISOString(),
-      optionalAreaIds: accreditationLevel === 'Level III' && form.optionalAreaIds.length === 2
-        ? form.optionalAreaIds
-        : null,
-    }
-    if (accreditationLevel === 'Level III' && form.optionalAreaIds.length === 2) {
-      payload.optionalAreasChangeReason = form.optionalAreasChangeReason.trim()
-    }
-    createMutation.mutate(payload)
-  }
-
-  // Optional area codes for Level III
-  const level3OptionalCodes = getLevelThreeOptionalAreaCodes(derivedProgramType)
-  const optionalAreas = areas.filter(a => level3OptionalCodes.includes(a.code))
-
-  const toggleOptionalArea = (areaId) => {
-    setForm(prev => {
-      const selected = prev.optionalAreaIds.includes(areaId)
-        ? prev.optionalAreaIds.filter(id => id !== areaId)
-        : prev.optionalAreaIds.length < 2
-          ? [...prev.optionalAreaIds, areaId]
-          : prev.optionalAreaIds
-      return { ...prev, optionalAreaIds: selected }
     })
   }
 
@@ -149,8 +108,6 @@ export default function AdminPage() {
                   onChange={e => setForm(f => ({
                     ...f,
                     program: e.target.value,
-                    optionalAreaIds: [],
-                    optionalAreasChangeReason: '',
                   }))}
                   required
                   className="form-select"
@@ -169,70 +126,14 @@ export default function AdminPage() {
               </FormField>
 
               {accreditationLevel === 'Level III' && (
-                <>
-                  <FormField label="Program type">
-                    <div className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-ink whitespace-normal break-words">
-                      {formatProgramTypeDescription(derivedProgramType)}
-                    </div>
-                  </FormField>
-
-                  {derivedProgramType && (
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <label className="block text-xs font-medium text-ink">
-                          Optional areas (optional at launch)
-                          <span className="text-muted-text ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
-                        </label>
-                        {form.optionalAreaIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setForm(f => ({ ...f, optionalAreaIds: [], optionalAreasChangeReason: '' }))}
-                            className="text-xs text-muted-text hover:text-ink underline"
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-text mb-2">
-                        Leave unselected so the Program Head can choose, or pick 2 areas now on the program&apos;s behalf.
-                      </p>
-                      <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                        {optionalAreas.map(area => (
-                          <label
-                            key={area.id}
-                            className="flex items-start gap-2 text-xs text-ink bg-surface border border-border rounded-md px-3 py-2 cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={form.optionalAreaIds.includes(area.id)}
-                              onChange={() => toggleOptionalArea(area.id)}
-                              className="mt-0.5 accent-accent"
-                            />
-                            <span className="whitespace-normal break-words">
-                              {getAreaFullOptionLabel(area)}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-
-                      {form.optionalAreaIds.length > 0 && (
-                        <div className="mt-3">
-                          <label className="block text-xs font-medium text-ink mb-1.5">
-                            Reason for recording optional areas <span className="text-danger-text">*</span>
-                          </label>
-                          <textarea
-                            value={form.optionalAreasChangeReason}
-                            onChange={e => setForm(f => ({ ...f, optionalAreasChangeReason: e.target.value }))}
-                            rows={2}
-                            required={form.optionalAreaIds.length === 2}
-                            placeholder="Explain why QUAMC Admin is recording optional areas at launch"
-                            className="form-input resize-y text-xs"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
+                <FormField label="Program type">
+                  <div className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-ink whitespace-normal break-words">
+                    {formatProgramTypeDescription(derivedProgramType)}
+                  </div>
+                  <p className="text-xs text-muted-text mt-1.5">
+                    The 2 optional areas for Level III are selected on the cycle page by the Program Head (or recorded there by a QUAMC Admin).
+                  </p>
+                </FormField>
               )}
 
               <FormField label="Academic year" required>
@@ -299,25 +200,43 @@ export default function AdminPage() {
                     <tr className="border-b border-border">
                       <Th>ID</Th>
                       <Th>Program</Th>
+                      <Th>Level / Optional areas</Th>
                       <Th>Academic year</Th>
                       <Th>Compliance deadline</Th>
                       <Th>Status</Th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {cycles?.map(c => (
-                      <tr key={c.id} className="hover:bg-surface transition-colors duration-100">
-                        <Td className="text-muted-text font-mono text-xs">{c.id}</Td>
-                        <Td className="font-medium text-ink">{c.program?.code}</Td>
-                        <Td className="text-muted-text">{c.academicYear}</Td>
-                        <Td className="text-muted-text">{formatDate(c.complianceDeadline)}</Td>
-                        <Td>
-                          <span className={`text-xs ${STATE_TEXT_CLASSES[c.status] || 'text-muted-text'}`}>
-                            {c.status}
-                          </span>
-                        </Td>
-                      </tr>
-                    ))}
+                    {cycles?.map(c => {
+                      const hasLevel3Optional = c.accreditationLevel === 'Level III'
+                        && Array.isArray(c.optionalAreaIds)
+                        && c.optionalAreaIds.length === 2
+                      return (
+                        <tr key={c.id} className="hover:bg-surface transition-colors duration-100">
+                          <Td className="text-muted-text font-mono text-xs">{c.id}</Td>
+                          <Td className="font-medium text-ink">
+                            <Link to={`/cycles/${c.id}`} className="hover:text-accent transition-colors">
+                              {c.program?.code}
+                            </Link>
+                          </Td>
+                          <Td className="text-xs text-muted-text">
+                            <span className="font-medium text-ink">{c.accreditationLevel || 'Level I'}</span>
+                            {c.accreditationLevel === 'Level III' && (
+                              <span className={`ml-2 ${hasLevel3Optional ? 'text-ok-text' : 'text-warn-text'}`}>
+                                ({hasLevel3Optional ? 'Optional areas locked' : 'Optional areas not yet selected'})
+                              </span>
+                            )}
+                          </Td>
+                          <Td className="text-muted-text">{c.academicYear}</Td>
+                          <Td className="text-muted-text">{formatDate(c.complianceDeadline)}</Td>
+                          <Td>
+                            <span className={`text-xs ${STATE_TEXT_CLASSES[c.status] || 'text-muted-text'}`}>
+                              {c.status}
+                            </span>
+                          </Td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>

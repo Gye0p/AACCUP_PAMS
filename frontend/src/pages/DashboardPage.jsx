@@ -293,6 +293,10 @@ function CycleCard({ cycle }) {
       {/* Program name */}
       <p className="text-xs text-muted-text mb-4 leading-snug line-clamp-2">{cycle.programName}</p>
 
+      {cycle.accreditationLevel === 'Level III' && !cycle.optionalAreasSelected && (
+        <p className="text-xs text-warn-text mb-3">Optional areas not yet selected</p>
+      )}
+
       {/* Area completion */}
       {totalCount > 0 && (
         <div className="mb-4">

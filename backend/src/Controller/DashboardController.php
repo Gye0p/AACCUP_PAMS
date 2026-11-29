@@ -110,6 +110,7 @@ class DashboardController extends AbstractController
                 }
             }
 
+            $optionalAreaIds = $cycle->getOptionalAreaIds();
             $dashboardData[] = [
                 'cycleId' => $cycle->getId(),
                 'programId' => $program?->getId(),
@@ -122,6 +123,10 @@ class DashboardController extends AbstractController
                 'accreditationLevel' => $cycle->getAccreditationLevel(),
                 'accreditationPhase' => $cycle->getAccreditationPhase(),
                 'programType' => $cycle->getProgramType(),
+                'optionalAreasLocked' => $cycle->isOptionalAreasLocked(),
+                'optionalAreaIds' => $optionalAreaIds,
+                'optionalAreasSelected' => $cycle->getAccreditationLevel() !== 'Level III'
+                    || (is_array($optionalAreaIds) && count($optionalAreaIds) === 2),
                 'deadline' => $deadline?->format('Y-m-d'),
                 'daysRemaining' => $daysRemaining,
                 'urgency' => $urgency,
