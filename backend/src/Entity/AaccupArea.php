@@ -38,12 +38,12 @@ class AaccupArea
 
     #[ORM\Column(length: 50)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     private string $framework = self::FRAMEWORK_STANDARD_10;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     private string $code = '';
 
     #[ORM\Column(length: 20, nullable: true)]
@@ -80,7 +80,7 @@ class AaccupArea
     public function getSortOrder(): int { return $this->sortOrder; }
     public function setSortOrder(int $sortOrder): static { $this->sortOrder = $sortOrder; return $this; }
 
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     public function getDisplayLabel(): string
     {
         if ($this->framework === self::FRAMEWORK_LEVEL_IV) {

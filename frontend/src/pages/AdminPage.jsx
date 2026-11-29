@@ -360,8 +360,29 @@ function InternalAccreditorAssignmentPanel() {
 
   const internalAccreditors = users.filter(u => u.role === 'ROLE_INTERNAL_ACCREDITOR')
 
+  const resolveProgram = (progRef) => {
+    if (!progRef) return null
+    if (typeof progRef === 'string') {
+      return programs.find(p => (p['@id'] || `/api/programs/${p.id}`) === progRef) || null
+    }
+    return progRef
+  }
+
+  const resolveAreaAssignment = (aaRef) => {
+    if (!aaRef) return null
+    if (typeof aaRef === 'string') {
+      return areaAssignments.find(aa => (aa['@id'] || `/api/area_assignments/${aa.id}`) === aaRef) || null
+    }
+    return aaRef
+  }
+
+  const getAreaAssignmentProgram = (aa) => {
+    if (!aa?.cycle) return null
+    return resolveProgram(aa.cycle.program)
+  }
+
   const areaLabel = (aa) => {
-    if (!aa.area) return 'Unknown area'
+    if (!aa?.area) return 'Unknown area'
     return aa.area.framework === 'LEVEL_IV'
       ? `Outcome area ${aa.area.areaNumber?.replace('IV-', '')}`
       : aa.area.displayLabel || `Area ${aa.area.areaNumber}`
@@ -394,7 +415,15 @@ function InternalAccreditorAssignmentPanel() {
           ))}
         </select>
 
-        <select value={program} onChange={event => setProgram(event.target.value)} required className="form-select w-full">
+        <select
+          value={program}
+          onChange={event => {
+            setProgram(event.target.value)
+            setAreaAssignment('')
+          }}
+          required
+          className="form-select w-full"
+        >
           <option value="">Select program</option>
           {programs.map(p => (
             <option key={p.id} value={p['@id'] || `/api/programs/${p.id}`}>
@@ -411,12 +440,20 @@ function InternalAccreditorAssignmentPanel() {
         >
           <option value="">Select accreditation area</option>
           {areaAssignments
-            .filter(aa => !program || aa.cycle?.program?.['@id'] === program)
-            .map(aa => (
-              <option key={aa.id} value={aa['@id'] || `/api/area_assignments/${aa.id}`}>
-                {aa.cycle?.program?.code} &mdash; {areaLabel(aa)} &mdash; {aa.area?.name}
-              </option>
-            ))}
+            .filter(aa => {
+              if (!program) return true
+              const aaProg = getAreaAssignmentProgram(aa)
+              const aaProgIri = aaProg ? (aaProg['@id'] || `/api/programs/${aaProg.id}`) : (typeof aa.cycle?.program === 'string' ? aa.cycle.program : null)
+              return aaProgIri === program
+            })
+            .map(aa => {
+              const aaProg = getAreaAssignmentProgram(aa)
+              return (
+                <option key={aa.id} value={aa['@id'] || `/api/area_assignments/${aa.id}`}>
+                  {aaProg?.code || 'Program'} &mdash; {areaLabel(aa)} &mdash; {aa.area?.name}
+                </option>
+              )
+            })}
         </select>
 
         <button
@@ -435,11 +472,16 @@ function InternalAccreditorAssignmentPanel() {
               ? users.find(u => (u['@id'] || `/api/users/${u.id}`) === a.internalAccreditor)
               : a.internalAccreditor
             const iaLabel = iaUser?.fullName || iaUser?.email || (typeof a.internalAccreditor === 'string' ? a.internalAccreditor : 'Assigned IA')
+            const assignedArea = resolveAreaAssignment(a.areaAssignment)
+            const assignedProgram = resolveProgram(a.program) || getAreaAssignmentProgram(assignedArea)
+            const programLabel = assignedProgram?.code || assignedProgram?.name || ''
+            const areaText = assignedArea?.area ? areaLabel(assignedArea) : ''
             return (
               <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted-text">
                 <span>
-                  {iaLabel} &mdash; {a.program?.code || a.program?.name}
-                  {a.areaAssignment?.area ? ` — ${areaLabel(a.areaAssignment)}` : ''}
+                  {iaLabel}
+                  {programLabel ? ` — ${programLabel}` : ''}
+                  {areaText ? ` — ${areaText}` : ''}
                 </span>
                 <button
                   type="button"

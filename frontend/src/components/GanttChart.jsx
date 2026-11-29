@@ -20,16 +20,14 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
     containerRef.current.appendChild(svgEl)
 
     ganttInstanceRef.current = new FrappeGantt(svgEl, tasks, {
-      header_height: 44,
-      column_width: 32,
-      step: 24,
-      bar_height: 20,
-      bar_corner_radius: 3,
+      bar_height: 24,
+      bar_corner_radius: 4,
       arrow_curve: 4,
-      padding: 16,
+      padding: 18,
       view_mode: activeMode,
       date_format: 'YYYY-MM-DD',
       readonly: true,
+      today_button: false,
       popup_on: 'hover',
       on_click: (task) => {
         if (task.activityId) navigate(`/activities/${task.activityId}/edit`)
@@ -133,39 +131,50 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
 
 function injectDeadlineMarker(container, gantt, deadline) {
   if (!container || !gantt || !deadline) return
-  const svgEl = container.querySelector('svg')
-  if (!svgEl) return
+  const ganttContainer = gantt.$container || container.querySelector('.gantt-container')
+  if (!ganttContainer) return
 
   try {
+    ganttContainer
+      .querySelectorAll('.deadline-marker-line, .deadline-marker-label')
+      .forEach(el => el.remove())
+
     const startDate = gantt.gantt_start
+    const endDate = gantt.gantt_end
     if (!startDate) return
     const deadlineDate = new Date(deadline)
-    const diffDays = Math.round((deadlineDate - startDate) / 86400000)
-    if (diffDays < 0) return
+    if (Number.isNaN(deadlineDate.getTime()) || deadlineDate < startDate) return
+    if (endDate && deadlineDate > endDate) return
 
-    const columnWidth = gantt.options?.column_width || 32
-    const headerHeight = gantt.options?.header_height || 44
-    const step = gantt.options?.step || 24
-    const daysPerColumn = step / 24
+    const columnWidth = gantt.config?.column_width || 45
+    const headerHeight = gantt.config?.header_height || 85
+    const step = gantt.config?.step || 1
+    const unit = gantt.config?.unit || 'day'
 
-    const x = (diffDays / daysPerColumn) * columnWidth
-    const svgHeight = svgEl.getAttribute('height') || 400
+    const diffMs = deadlineDate - startDate
+    const diffUnits = unit === 'month'
+      ? (deadlineDate.getFullYear() - startDate.getFullYear()) * 12 + (deadlineDate.getMonth() - startDate.getMonth()) + (deadlineDate.getDate() - 1) / 30
+      : unit === 'hour'
+        ? diffMs / 3600000
+        : diffMs / 86400000
 
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
-    line.setAttribute('x1', x)
-    line.setAttribute('x2', x)
-    line.setAttribute('y1', headerHeight)
-    line.setAttribute('y2', svgHeight)
-    line.setAttribute('class', 'deadline-marker-line')
+    const x = (diffUnits / step) * columnWidth
+    const gridHeight = gantt.grid_height || ganttContainer.clientHeight || 200
 
-    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text')
-    text.setAttribute('x', x + 3)
-    text.setAttribute('y', headerHeight + 12)
-    text.setAttribute('class', 'deadline-marker-label')
-    text.textContent = 'Deadline'
+    const line = document.createElement('div')
+    line.className = 'deadline-marker-line'
+    line.style.left = `${x}px`
+    line.style.top = `${headerHeight}px`
+    line.style.height = `${Math.max(0, gridHeight - headerHeight)}px`
 
-    svgEl.appendChild(line)
-    svgEl.appendChild(text)
+    const label = document.createElement('div')
+    label.className = 'deadline-marker-label'
+    label.style.left = `${x + 4}px`
+    label.style.top = `${headerHeight + 6}px`
+    label.textContent = 'Deadline'
+
+    ganttContainer.appendChild(line)
+    ganttContainer.appendChild(label)
   } catch {
     // Non-critical — Gantt internals may not be accessible in all versions
   }

@@ -41,7 +41,7 @@ export default function GanttPage() {
   const filteredTasks = tasks
     .filter(t => !filterCollege || t.collegeName === filterCollege)
     .filter(t => !filterProgram || t.programName === filterProgram)
-    .filter(t => !filterArea   || t.areaLabel   === filterArea)
+    .filter(t => !filterArea || t.areaLabel === filterArea)
 
   function clearAll() {
     setFilterCollege('')
@@ -58,17 +58,17 @@ export default function GanttPage() {
       {/* Breadcrumb + header */}
       <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
         <div>
-          <nav className="flex items-center gap-2 text-xs text-muted-text mb-2">
+          <nav className="flex items-center gap-2 text-xs text-muted mb-2">
             <Link to={`/cycles/${id}`} className="hover:text-ink transition-colors">
               Cycle details
             </Link>
             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6"/>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
             </svg>
             <span>Compliance schedule</span>
           </nav>
           <h1 className="text-lg font-semibold text-ink">Compliance schedule</h1>
-          <p className="text-sm text-muted-text mt-1">
+          <p className="text-sm text-muted mt-1">
             Approved and completed activities for this cycle.
           </p>
         </div>
@@ -80,7 +80,7 @@ export default function GanttPage() {
           {/* College */}
           {uniqueColleges.length > 1 && (
             <>
-              <label className="text-xs text-muted-text">College</label>
+              <label className="text-xs text-muted">College</label>
               <select
                 value={filterCollege}
                 onChange={e => { setFilterCollege(e.target.value); setFilterProgram(''); setFilterArea('') }}
@@ -97,7 +97,7 @@ export default function GanttPage() {
           {/* Program */}
           {uniquePrograms.length > 1 && (
             <>
-              <label className="text-xs text-muted-text">Program</label>
+              <label className="text-xs text-muted">Program</label>
               <select
                 value={filterProgram}
                 onChange={e => { setFilterProgram(e.target.value); setFilterArea('') }}
@@ -114,7 +114,7 @@ export default function GanttPage() {
           {/* Area */}
           {uniqueAreas.length > 1 && (
             <>
-              <label className="text-xs text-muted-text">Area</label>
+              <label className="text-xs text-muted">Area</label>
               <select
                 value={filterArea}
                 onChange={e => setFilterArea(e.target.value)}
@@ -131,7 +131,7 @@ export default function GanttPage() {
           {anyFilter && (
             <button
               onClick={clearAll}
-              className="text-xs text-muted-text hover:text-ink underline"
+              className="text-xs text-muted hover:text-ink underline"
             >
               Clear all
             </button>
@@ -144,7 +144,7 @@ export default function GanttPage() {
         <div className="bg-surface border border-border rounded-md p-8">
           <div className="space-y-3 animate-pulse">
             <div className="h-10 bg-border/30 rounded-md" />
-            {[1,2,3,4,5].map(i => <div key={i} className="h-7 bg-border/20 rounded-md" />)}
+            {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-7 bg-border/20 rounded-md" />)}
           </div>
         </div>
       )}
@@ -153,7 +153,7 @@ export default function GanttPage() {
       {error && (
         <div className="flex items-center gap-3 rounded-md border border-danger/30 bg-danger-soft px-5 py-4">
           <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-danger-text flex-shrink-0">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
           <span className="text-sm text-danger-text">Failed to load schedule data. Please refresh and try again.</span>
         </div>
@@ -164,11 +164,11 @@ export default function GanttPage() {
         <div className="border border-dashed border-border rounded-md px-6 py-16 text-center">
           <div className="flex items-center justify-center w-10 h-10 bg-surface rounded-md mx-auto mb-4">
             <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" className="text-muted">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
           <p className="text-sm font-medium text-ink mb-1">No schedule data</p>
-          <p className="text-sm text-muted-text">
+          <p className="text-sm text-muted">
             Approved and completed activities will appear in the chart once available.
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function GanttPage() {
       {!isLoading && filteredTasks.length > 0 && (
         <>
           {/* Legend */}
-          <div className="flex items-center gap-5 mb-3 text-xs text-muted-text">
+          <div className="flex items-center gap-5 mb-3 text-xs text-muted">
             <div className="flex items-center gap-1.5">
               <span className="inline-block w-3 h-2.5 rounded-sm bg-accent" />
               Approved
@@ -204,7 +204,7 @@ export default function GanttPage() {
 
       {/* Filtered empty */}
       {!isLoading && tasks.length > 0 && filteredTasks.length === 0 && (
-        <p className="text-sm text-muted-text text-center py-8">
+        <p className="text-sm text-muted text-center py-8">
           No activities match the current filters.
         </p>
       )}

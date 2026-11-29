@@ -42,12 +42,12 @@ class AccreditationCycle
     #[ORM\ManyToOne(targetEntity: Program::class)]
     #[ORM\JoinColumn(nullable: false)]
     #[Assert\NotNull]
-    #[Groups(['cycle:read', 'cycle:write'])]
+    #[Groups(['cycle:read', 'cycle:write', 'assignment:read'])]
     private ?Program $program = null;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]
-    #[Groups(['cycle:read', 'cycle:write', 'activity:read'])]
+    #[Groups(['cycle:read', 'cycle:write', 'activity:read', 'assignment:read'])]
     private ?string $academicYear = null;
 
     /** Date NORSU received the SAR from AACCUP — used to compute compliance_deadline */

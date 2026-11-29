@@ -47,6 +47,10 @@
   z-index: 40;
 }
 
+.gantt-container .popup-wrapper:empty {
+  display: none;
+}
+
 .gantt-container .popup-wrapper .title {
   margin-bottom: 0.25rem;
   color: var(--color-ink);
@@ -68,6 +72,7 @@
 
 .gantt-container .grid-header {
   height: calc(var(--gv-lower-header-height) + var(--gv-upper-header-height) + 10px);
+  min-width: 100%;
   background-color: var(--color-panel);
   position: sticky;
   top: 0;

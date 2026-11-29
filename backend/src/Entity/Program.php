@@ -36,17 +36,17 @@ class Program
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['program:read', 'user:read', 'cycle:read', 'activity:read', 'assignment:read'])]
+    #[Groups(['program:read', 'user:read', 'cycle:read', 'activity:read', 'assignment:read', 'ia_assignment:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 200)]
     #[Assert\NotBlank]
-    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'activity:read', 'assignment:read'])]
+    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'activity:read', 'assignment:read', 'ia_assignment:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank]
-    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'assignment:read'])]
+    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'assignment:read', 'ia_assignment:read'])]
     private ?string $code = null;
 
     #[ORM\ManyToOne(targetEntity: College::class, inversedBy: 'programs')]

@@ -35,7 +35,7 @@ class AreaAssignment
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['assignment:read', 'cycle:read', 'activity:read'])]
+    #[Groups(['assignment:read', 'cycle:read', 'activity:read', 'ia_assignment:read'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne(targetEntity: AccreditationCycle::class, inversedBy: 'areaAssignments')]
@@ -45,7 +45,7 @@ class AreaAssignment
 
     #[ORM\ManyToOne(targetEntity: AaccupArea::class)]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['assignment:read', 'cycle:read'])]
+    #[Groups(['assignment:read', 'cycle:read', 'ia_assignment:read'])]
     private ?AaccupArea $area = null;
 
     #[ORM\Column(length: 30)]
