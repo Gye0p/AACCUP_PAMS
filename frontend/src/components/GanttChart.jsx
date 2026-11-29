@@ -42,7 +42,7 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
           (t.personResponsible ? ` &middot; ${escapeHtml(t.personResponsible)}` : '')
         )
         ctx.set_details(
-          `<div style="font-size:11px;color:var(--color-muted);line-height:1.6">` +
+          `<div style="color:var(--color-muted);line-height:1.6">` +
           (t.programName ? `<div>${escapeHtml(t.programName)}</div>` : '') +
           (t.collegeName ? `<div>${escapeHtml(t.collegeName)}</div>` : '') +
           `<div>${formatDate(t.start)} – ${formatDate(t.end)}</div>` +

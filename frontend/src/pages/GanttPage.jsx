@@ -19,12 +19,36 @@ export default function GanttPage() {
   })
 
   // Client-side filters from task metadata
+  const [filterCollege, setFilterCollege] = useState('')
+  const [filterProgram, setFilterProgram] = useState('')
   const [filterArea, setFilterArea] = useState('')
-  const uniqueAreas = [...new Set(tasks.map(t => t.areaLabel).filter(Boolean))].sort()
 
-  const filteredTasks = filterArea
-    ? tasks.filter(t => t.areaLabel === filterArea)
-    : tasks
+  const uniqueColleges = [...new Set(tasks.map(t => t.collegeName).filter(Boolean))].sort()
+  const uniquePrograms = [...new Set(
+    tasks
+      .filter(t => !filterCollege || t.collegeName === filterCollege)
+      .map(t => t.programName)
+      .filter(Boolean)
+  )].sort()
+  const uniqueAreas = [...new Set(
+    tasks
+      .filter(t => !filterCollege || t.collegeName === filterCollege)
+      .filter(t => !filterProgram || t.programName === filterProgram)
+      .map(t => t.areaLabel)
+      .filter(Boolean)
+  )].sort()
+
+  const filteredTasks = tasks
+    .filter(t => !filterCollege || t.collegeName === filterCollege)
+    .filter(t => !filterProgram || t.programName === filterProgram)
+    .filter(t => !filterArea   || t.areaLabel   === filterArea)
+
+  function clearAll() {
+    setFilterCollege('')
+    setFilterProgram('')
+    setFilterArea('')
+  }
+  const anyFilter = filterCollege || filterProgram || filterArea
 
   const isLoading = tasksLoading
   const error = tasksError
@@ -51,25 +75,65 @@ export default function GanttPage() {
       </div>
 
       {/* Filters */}
-      {uniqueAreas.length > 1 && (
+      {tasks.length > 0 && (
         <div className="flex items-center gap-3 mb-5 flex-wrap">
-          <label className="text-xs text-muted">Filter by area</label>
-          <select
-            value={filterArea}
-            onChange={e => setFilterArea(e.target.value)}
-            className="text-xs border border-border rounded-md bg-panel text-ink px-3 py-1.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
-          >
-            <option value="">All areas</option>
-            {uniqueAreas.map(a => (
-              <option key={a} value={a}>{a}</option>
-            ))}
-          </select>
-          {filterArea && (
+          {/* College */}
+          {uniqueColleges.length > 1 && (
+            <>
+              <label className="text-xs text-muted">College</label>
+              <select
+                value={filterCollege}
+                onChange={e => { setFilterCollege(e.target.value); setFilterProgram(''); setFilterArea('') }}
+                className="text-xs border border-border rounded-md bg-panel text-ink px-3 py-1.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+              >
+                <option value="">All colleges</option>
+                {uniqueColleges.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {/* Program */}
+          {uniquePrograms.length > 1 && (
+            <>
+              <label className="text-xs text-muted">Program</label>
+              <select
+                value={filterProgram}
+                onChange={e => { setFilterProgram(e.target.value); setFilterArea('') }}
+                className="text-xs border border-border rounded-md bg-panel text-ink px-3 py-1.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+              >
+                <option value="">All programs</option>
+                {uniquePrograms.map(p => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {/* Area */}
+          {uniqueAreas.length > 1 && (
+            <>
+              <label className="text-xs text-muted">Area</label>
+              <select
+                value={filterArea}
+                onChange={e => setFilterArea(e.target.value)}
+                className="text-xs border border-border rounded-md bg-panel text-ink px-3 py-1.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+              >
+                <option value="">All areas</option>
+                {uniqueAreas.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {anyFilter && (
             <button
-              onClick={() => setFilterArea('')}
+              onClick={clearAll}
               className="text-xs text-muted hover:text-ink underline"
             >
-              Clear
+              Clear all
             </button>
           )}
         </div>
@@ -141,7 +205,7 @@ export default function GanttPage() {
       {/* Filtered empty */}
       {!isLoading && tasks.length > 0 && filteredTasks.length === 0 && (
         <p className="text-sm text-muted text-center py-8">
-          No activities match the current filter.
+          No activities match the current filters.
         </p>
       )}
     </Layout>
