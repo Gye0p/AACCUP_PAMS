@@ -1,105 +1,36 @@
-/* App.css — reserved for component-level overrides not handled by Tailwind */
-
-.app-main-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.app-main-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* Reusable form control baseline used across Admin and other forms */
 .form-input,
 .form-select {
   width: 100%;
-  background: #fbfcff;
-  border: 1px solid #dbe4f0;
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 13px;
-  color: #18243a;
-  font-family: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-ink);
   appearance: none;
   -webkit-appearance: none;
 }
 
-.form-input::placeholder { color: #a7b1bf; }
+.form-input::placeholder {
+  color: var(--color-muted);
+}
+
 .form-input:focus,
 .form-select:focus {
   outline: none;
-  border-color: #1768c7;
-  box-shadow: 0 0 0 3px rgba(23, 104, 199, 0.10);
+  border-color: var(--color-accent);
 }
 
 .form-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23718096' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 32px;
+  background-position: right 0.75rem center;
+  padding-right: 2rem;
   cursor: pointer;
 }
 
 .form-select option {
-  background: #ffffff;
-  color: #18243a;
-}
-
-/* Institutional theme overrides for existing page utilities */
-[class*="bg-[#121212]"],
-[class*="bg-[#161616]"],
-[class*="bg-[#1a1a1a]"],
-[class*="bg-[#1e1e1e]"],
-[class*="bg-[#222]"],
-[class*="bg-[#252525]"] {
-  background-color: #ffffff !important;
-}
-
-[class*="border-[#252525]"],
-[class*="border-[#2e2e2e]"],
-[class*="border-[#2a2a2a]"] {
-  border-color: #dbe4f0 !important;
-}
-
-[class*="text-white"],
-[class*="text-[#f5f5f5]"],
-[class*="text-[#d0d0d0]"] {
-  color: #18243a !important;
-}
-
-[class*="text-[#b0b0b0]"],
-[class*="text-[#8a8a8a]"],
-[class*="text-[#6b6b6b]"],
-[class*="text-[#4a4a4a]"] {
-  color: #718096 !important;
-}
-
-[class*="bg-[#76ff03]"],
-[class*="bg-[#76ff03]/10"] {
-  background-color: #1768c7 !important;
-}
-
-[class*="text-[#76ff03]"] {
-  color: #1768c7 !important;
-}
-
-[class*="hover:bg-[#1e1e1e]"]:hover,
-[class*="hover:bg-[#252525]"]:hover,
-[class*="hover:border-[#3a3a3a]"]:hover {
-  background-color: #edf3fb !important;
-  border-color: #b8c9df !important;
-}
-
-[class*="hover:text-white"]:hover,
-[class*="hover:text-[#d0d0d0]"]:hover {
-  color: #1768c7 !important;
-}
-
-[class*="bg-[#76ff03]"] {
-  color: #ffffff !important;
-}
-
-[class*="border-dashed"][class*="border-[#252525]"] {
-  background-color: #fbfcff !important;
+  background-color: var(--color-panel);
+  color: var(--color-ink);
 }

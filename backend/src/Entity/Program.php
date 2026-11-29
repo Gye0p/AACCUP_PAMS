@@ -36,23 +36,23 @@ class Program
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['program:read', 'user:read', 'cycle:read', 'activity:read'])]
+    #[Groups(['program:read', 'user:read', 'cycle:read', 'activity:read', 'assignment:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 200)]
     #[Assert\NotBlank]
-    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'activity:read'])]
+    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'activity:read', 'assignment:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank]
-    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read'])]
+    #[Groups(['program:read', 'program:write', 'user:read', 'cycle:read', 'assignment:read'])]
     private ?string $code = null;
 
     #[ORM\ManyToOne(targetEntity: College::class, inversedBy: 'programs')]
     #[ORM\JoinColumn(nullable: false)]
     #[Assert\NotNull]
-    #[Groups(['program:read', 'program:write'])]
+    #[Groups(['program:read', 'program:write', 'cycle:read', 'assignment:read'])]
     private ?College $college = null;
 
     /** Accreditation level e.g. Level I, Level II, Level III, Level IV */

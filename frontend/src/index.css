@@ -1,33 +1,36 @@
 @import "tailwindcss";
 
-/* ── Design Tokens ─────────────────────────────────────────────── */
-:root {
-  --color-bg:        #f7f9ff;
-  --color-surface:   #ffffff;
-  --color-border:    #dbe4f0;
-  --color-muted:     #718096;
-  --color-text-sub:  #718096;
-  --color-text:      #18243a;
-  --color-accent:    #1768c7;
-  --color-accent-dim:#0e56ad;
-
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-head: 'Poppins', system-ui, sans-serif;
+@theme {
+  --color-accent: #1768C7;
+  --color-accent-hover: #0E56AD;
+  --color-page: #F7F9FF;
+  --color-surface: #FBFCFF;
+  --color-panel: #FFFFFF;
+  --color-border: #DBE4F0;
+  --color-ink: #18243A;
+  --color-muted: #718096;
+  --color-warn: #F59E0B;
+  --color-warn-text: #B45309;
+  --color-ok: #198754;
+  --color-danger: #EF4444;
+  --color-danger-text: #DC2626;
+  --color-danger-soft: #FEF2F2;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-/* ── Base Reset ────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  min-width: 1024px;
+  background-color: var(--color-page);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -36,21 +39,13 @@ a {
   text-decoration: none;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
-input, select, textarea {
-  font-family: inherit;
-}
-
-/* ── Scrollbar ─────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd6e5; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #aebdd0; }
-
-/* ── Focus visible ─────────────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -58,12 +53,5 @@ input, select, textarea {
 
 button:disabled {
   opacity: 0.5;
-  cursor: not-allowed !important;
+  cursor: not-allowed;
 }
-
-/* ── Frappe Gantt — accent overrides (dark theme base via html[data-theme=dark]) ── */
-.gantt .bar-progress { fill: var(--color-accent) !important; }
-.gantt .bar-milestone .bar { fill: var(--color-accent); }
-.gantt .bar-milestone .bar-progress { fill: var(--color-accent-dim); }
-.gantt-container { border-radius: 0; }
-

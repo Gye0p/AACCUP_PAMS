@@ -27,36 +27,36 @@ class AaccupArea
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     private ?int $id = null;
 
     /** Roman numeral area number: I through X */
     #[ORM\Column(length: 10)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     private ?string $areaNumber = null;
 
     #[ORM\Column(length: 50)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
     private string $framework = self::FRAMEWORK_STANDARD_10;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
     private string $code = '';
 
     #[ORM\Column(length: 20, nullable: true)]
-    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
     private ?string $mandatoryFor = null;
 
     #[ORM\Column]
-    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
     private int $sortOrder = 0;
 
     #[ORM\Column(length: 200)]
     #[Assert\NotBlank]
-    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'ia_assignment:read', 'cycle:read'])]
     private ?string $name = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
@@ -80,7 +80,7 @@ class AaccupArea
     public function getSortOrder(): int { return $this->sortOrder; }
     public function setSortOrder(int $sortOrder): static { $this->sortOrder = $sortOrder; return $this; }
 
-    #[Groups(['area:read', 'assignment:read', 'activity:read'])]
+    #[Groups(['area:read', 'assignment:read', 'activity:read', 'cycle:read'])]
     public function getDisplayLabel(): string
     {
         if ($this->framework === self::FRAMEWORK_LEVEL_IV) {

@@ -104,10 +104,18 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 $queryBuilder->andWhere('cycle_ph2.program = :programId');
                 $queryBuilder->setParameter('programId', $programId);
             } elseif (Evidence::class === $resourceClass) {
-                $queryBuilder->join(sprintf('%s.activity', $rootAlias), 'act_ph');
-                $queryBuilder->join('act_ph.areaAssignment', 'aa_ph2');
-                $queryBuilder->join('aa_ph2.cycle', 'cycle_ph3');
-                $queryBuilder->andWhere('cycle_ph3.program = :programId');
+                $queryBuilder->leftJoin(sprintf('%s.activity', $rootAlias), 'act_ph');
+                $queryBuilder->leftJoin('act_ph.areaAssignment', 'aa_ph2');
+                $queryBuilder->leftJoin(sprintf('%s.areaAssignment', $rootAlias), 'aa_ph_direct');
+                $queryBuilder->leftJoin('aa_ph2.cycle', 'cycle_ph3');
+                $queryBuilder->leftJoin('aa_ph_direct.cycle', 'cycle_ph_direct');
+                $queryBuilder->andWhere('(cycle_ph3.program = :programId OR cycle_ph_direct.program = :programId)');
+                $queryBuilder->setParameter('programId', $programId);
+                $queryBuilder->distinct();
+            } elseif (SarRecommendation::class === $resourceClass) {
+                $queryBuilder->join(sprintf('%s.areaAssignment', $rootAlias), 'aa_sar_ph');
+                $queryBuilder->join('aa_sar_ph.cycle', 'cycle_sar_ph');
+                $queryBuilder->andWhere('cycle_sar_ph.program = :programId');
                 $queryBuilder->setParameter('programId', $programId);
             } elseif (MonitoringReport::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'cycle_report_ph');
@@ -189,6 +197,23 @@ class DataScopeExtension implements QueryCollectionExtensionInterface, QueryItem
                 $queryBuilder->join('aa_dean.cycle', 'cycle_dean2');
                 $queryBuilder->join('cycle_dean2.program', 'prog_dean3');
                 $queryBuilder->andWhere('prog_dean3.college = :collegeId');
+                $queryBuilder->setParameter('collegeId', $collegeId);
+            } elseif (Evidence::class === $resourceClass) {
+                $queryBuilder->leftJoin(sprintf('%s.activity', $rootAlias), 'act_dean');
+                $queryBuilder->leftJoin('act_dean.areaAssignment', 'aa_dean2');
+                $queryBuilder->leftJoin(sprintf('%s.areaAssignment', $rootAlias), 'aa_dean_direct');
+                $queryBuilder->leftJoin('aa_dean2.cycle', 'cycle_dean3');
+                $queryBuilder->leftJoin('aa_dean_direct.cycle', 'cycle_dean_direct');
+                $queryBuilder->leftJoin('cycle_dean3.program', 'prog_dean4');
+                $queryBuilder->leftJoin('cycle_dean_direct.program', 'prog_dean_direct');
+                $queryBuilder->andWhere('(prog_dean4.college = :collegeId OR prog_dean_direct.college = :collegeId)');
+                $queryBuilder->setParameter('collegeId', $collegeId);
+                $queryBuilder->distinct();
+            } elseif (SarRecommendation::class === $resourceClass) {
+                $queryBuilder->join(sprintf('%s.areaAssignment', $rootAlias), 'aa_sar_dean');
+                $queryBuilder->join('aa_sar_dean.cycle', 'cycle_sar_dean');
+                $queryBuilder->join('cycle_sar_dean.program', 'prog_sar_dean');
+                $queryBuilder->andWhere('prog_sar_dean.college = :collegeId');
                 $queryBuilder->setParameter('collegeId', $collegeId);
             } elseif (MonitoringReport::class === $resourceClass) {
                 $queryBuilder->join(sprintf('%s.cycle', $rootAlias), 'cycle_report_dean');

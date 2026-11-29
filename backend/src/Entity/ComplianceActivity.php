@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -16,17 +18,18 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ComplianceActivityRepository::class)]
+#[ApiFilter(SearchFilter::class, properties: ['areaAssignment' => 'exact'])]
 #[ApiResource(
     operations: [
         new GetCollection(),
         new Get(),
         new Post(
-            security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_QUAMC_ADMIN')",
-            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram())",
+            security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_AREA_COORDINATOR') or is_granted('ROLE_QUAMC_ADMIN')",
+            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_AREA_COORDINATOR') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram())",
         ),
         new Patch(
-            security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_INTERNAL_ACCREDITOR')",
-            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram()) or is_granted('ROLE_INTERNAL_ACCREDITOR')",
+            security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_AREA_COORDINATOR') or is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_INTERNAL_ACCREDITOR')",
+            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_AREA_COORDINATOR') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram()) or is_granted('ROLE_INTERNAL_ACCREDITOR')",
         ),
         new Delete(security: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_PROGRAM_HEAD')"),
     ],
@@ -86,7 +89,7 @@ class ComplianceActivity
     private ?string $iaComments = null;
 
     #[ORM\OneToMany(targetEntity: Evidence::class, mappedBy: 'activity', cascade: ['remove'])]
-    #[Groups(['activity:read'])]
+    #[Groups(['activity:read', 'assignment:read'])]
     private Collection $evidences;
 
     public function __construct()

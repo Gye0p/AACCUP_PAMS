@@ -1,49 +1,169 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import FrappeGantt from 'frappe-gantt'
 import '../frappe-gantt.css'
+import { escapeHtml, formatDate, STATE_LABELS } from '../utils'
 
-export default function GanttChart({ tasks }) {
-  const ganttRef = useRef(null)
+export default function GanttChart({ tasks = [], complianceDeadline = null, viewMode = 'Week' }) {
+  const containerRef = useRef(null)
   const ganttInstanceRef = useRef(null)
+  const navigate = useNavigate()
+  const [activeMode, setActiveMode] = useState(viewMode)
 
   useEffect(() => {
-    if (tasks?.length > 0 && ganttRef.current) {
-      ganttInstanceRef.current = new FrappeGantt(ganttRef.current, tasks, {
-        header_height: 50,
-        column_width: 30,
-        step: 24,
-        view_modes: ['Quarter Day', 'Half Day', 'Day', 'Week', 'Month'],
-        bar_height: 20,
-        bar_corner_radius: 2,
-        arrow_curve: 5,
-        padding: 18,
-        view_mode: 'Week',
-        date_format: 'YYYY-MM-DD',
-        custom_popup_html: function(task) {
-          return `
-            <div style="
-              padding: 10px 14px;
-              background: #ffffff;
-              border: 1px solid #dbe4f0;
-              border-radius: 4px;
-              min-width: 160px;
-            ">
-              <div style="font-size: 12px; font-weight: 600; color: #18243a; margin-bottom: 4px;">${task.name}</div>
-              <div style="font-size: 11px; color: #718096;">Progress: <span style="color: #1768c7;">${task.progress}%</span></div>
-            </div>
-          `
-        }
+    if (!tasks.length || !containerRef.current) return
+
+    // Clear previous instance
+    containerRef.current.innerHTML = ''
+
+    const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    containerRef.current.appendChild(svgEl)
+
+    ganttInstanceRef.current = new FrappeGantt(svgEl, tasks, {
+      header_height: 44,
+      column_width: 32,
+      step: 24,
+      bar_height: 20,
+      bar_corner_radius: 3,
+      arrow_curve: 4,
+      padding: 16,
+      view_mode: activeMode,
+      date_format: 'YYYY-MM-DD',
+      readonly: true,
+      popup_on: 'hover',
+      on_click: (task) => {
+        if (task.activityId) navigate(`/activities/${task.activityId}/edit`)
+      },
+      popup: (ctx) => {
+        const t = ctx.task || {}
+        ctx.set_title(escapeHtml(t.name || ''))
+        ctx.set_subtitle(
+          `${escapeHtml(t.areaLabel || '')}` +
+          (t.personResponsible ? ` &middot; ${escapeHtml(t.personResponsible)}` : '')
+        )
+        ctx.set_details(
+          `<div style="font-size:11px;color:var(--color-muted);line-height:1.6">` +
+          (t.programName ? `<div>${escapeHtml(t.programName)}</div>` : '') +
+          (t.collegeName ? `<div>${escapeHtml(t.collegeName)}</div>` : '') +
+          `<div>${formatDate(t.start)} – ${formatDate(t.end)}</div>` +
+          (t.evidenceCount != null ? `<div>Evidence files: ${t.evidenceCount}</div>` : '') +
+          `<div style="margin-top:3px;color:inherit">${escapeHtml(STATE_LABELS[t._state] || '')}</div>` +
+          `</div>`
+        )
+      },
+    })
+
+    // Inject compliance deadline marker after Gantt renders
+    if (complianceDeadline) {
+      requestAnimationFrame(() => {
+        injectDeadlineMarker(containerRef.current, ganttInstanceRef.current, complianceDeadline)
       })
     }
 
     return () => {
       ganttInstanceRef.current = null
     }
-  }, [tasks])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, complianceDeadline, activeMode])
+
+  const modes = ['Day', 'Week', 'Month']
 
   return (
-    <div className="overflow-x-auto">
-      <svg ref={ganttRef} style={{ minWidth: '100%' }} />
+    <div>
+      {/* View mode switcher */}
+      <div className="flex items-center gap-1 px-4 pt-3 pb-1">
+        {modes.map(m => (
+          <button
+            key={m}
+            onClick={() => setActiveMode(m)}
+            className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
+              activeMode === m
+                ? 'bg-accent text-panel font-medium'
+                : 'text-muted hover:text-ink hover:bg-surface'
+            }`}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+
+      {/* Gantt container */}
+      <div className="overflow-x-auto px-2 pb-3" ref={containerRef} />
+
+      {/* Table fallback below Gantt */}
+      {tasks.length > 0 && (
+        <div className="border-t border-border px-4 py-3">
+          <details>
+            <summary className="text-xs text-muted cursor-pointer hover:text-ink transition-colors">
+              View as table
+            </summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="pb-2 text-left font-medium text-muted pr-4">Area</th>
+                    <th className="pb-2 text-left font-medium text-muted pr-4">Activity</th>
+                    <th className="pb-2 text-left font-medium text-muted pr-4">Start</th>
+                    <th className="pb-2 text-left font-medium text-muted pr-4">End</th>
+                    <th className="pb-2 text-left font-medium text-muted">State</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {tasks.map(t => (
+                    <tr key={t.id} className="hover:bg-surface transition-colors">
+                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{t.areaLabel || '—'}</td>
+                      <td className="py-2 pr-4 text-ink">{t.name}</td>
+                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{formatDate(t.start)}</td>
+                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{formatDate(t.end)}</td>
+                      <td className="py-2 text-muted">{STATE_LABELS[t._state] || t._state || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      )}
     </div>
   )
+}
+
+function injectDeadlineMarker(container, gantt, deadline) {
+  if (!container || !gantt || !deadline) return
+  const svgEl = container.querySelector('svg')
+  if (!svgEl) return
+
+  try {
+    const startDate = gantt.gantt_start
+    if (!startDate) return
+    const deadlineDate = new Date(deadline)
+    const diffDays = Math.round((deadlineDate - startDate) / 86400000)
+    if (diffDays < 0) return
+
+    const columnWidth = gantt.options?.column_width || 32
+    const headerHeight = gantt.options?.header_height || 44
+    const step = gantt.options?.step || 24
+    const daysPerColumn = step / 24
+
+    const x = (diffDays / daysPerColumn) * columnWidth
+    const svgHeight = svgEl.getAttribute('height') || 400
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    line.setAttribute('x1', x)
+    line.setAttribute('x2', x)
+    line.setAttribute('y1', headerHeight)
+    line.setAttribute('y2', svgHeight)
+    line.setAttribute('class', 'deadline-marker-line')
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    text.setAttribute('x', x + 3)
+    text.setAttribute('y', headerHeight + 12)
+    text.setAttribute('class', 'deadline-marker-label')
+    text.textContent = 'Deadline'
+
+    svgEl.appendChild(line)
+    svgEl.appendChild(text)
+  } catch {
+    // Non-critical — Gantt internals may not be accessible in all versions
+  }
 }

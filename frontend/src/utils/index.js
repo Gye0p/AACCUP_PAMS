@@ -1,19 +1,49 @@
 export function getUrgencyClass(daysRemaining) {
-  if (daysRemaining < 0 || daysRemaining < 8) return 'urgency-red'
-  if (daysRemaining <= 30) return 'urgency-amber'
-  return 'urgency-green'
+  if (daysRemaining < 8) return 'text-danger-text font-medium'
+  if (daysRemaining <= 30) return 'text-warn-text'
+  return 'text-muted'
 }
 
 export function getUrgencyLabel(daysRemaining) {
-  if (daysRemaining < 0) return `${Math.abs(daysRemaining)} days overdue`
+  if (daysRemaining < 0) {
+    const days = Math.abs(daysRemaining)
+    return `${days} ${days === 1 ? 'day' : 'days'} overdue`
+  }
   if (daysRemaining === 0) return 'Due today'
-  return `${daysRemaining} days left`
+  return `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}`
+}
+
+export function formatDeadlineSummary(daysRemaining, status) {
+  if (status === 'completed') return 'Completed'
+  if (daysRemaining < 0) {
+    const days = Math.abs(daysRemaining)
+    return `Compliance deadline: ${days} ${days === 1 ? 'day' : 'days'} overdue`
+  }
+  if (daysRemaining === 0) return 'Compliance deadline: due today'
+  return `Compliance deadline: ${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}`
 }
 
 export function formatDate(dateString) {
-  if (!dateString) return 'N/A'
-  return new Date(dateString).toLocaleDateString('en-PH', {
-    year: 'numeric', month: 'long', day: 'numeric'
+  if (!dateString) return 'Not set'
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return 'Not set'
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+export function formatDateTime(dateString) {
+  if (!dateString) return 'Not recorded'
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return 'Not recorded'
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
@@ -24,6 +54,47 @@ export function formatDateShort(dateString) {
   } catch {
     return ''
   }
+}
+
+export function formatFileSize(bytes) {
+  if (typeof bytes !== 'number' || Number.isNaN(bytes)) return 'Unknown size'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+export function extractIdFromIri(value) {
+  if (!value) return null
+  if (typeof value === 'object' && value.id) return value.id
+  const text = String(value)
+  const segment = text.split('/').pop()
+  return segment ? Number(segment) : null
+}
+
+export function getAreaLabel(area) {
+  if (!area) return 'Accreditation area'
+  return area.displayLabel || (area.areaNumber ? `Area ${area.areaNumber}` : area.name || 'Accreditation area')
+}
+
+export function isMandatoryAreaForCycle(area, cycle) {
+  if (!area || !cycle) return false
+  if (cycle.accreditationLevel === 'Level IV') return true
+  if (cycle.accreditationLevel === 'Level III') {
+    const mandatoryCodes = cycle.programType === 'graduate'
+      ? ['STANDARD_III', 'STANDARD_V']
+      : ['STANDARD_III', 'STANDARD_VI']
+    return mandatoryCodes.includes(area.code)
+  }
+  return true
 }
 
 export const ROLE_LABELS = {
@@ -42,18 +113,17 @@ export const ALL_ROLES = Object.keys(ROLE_LABELS)
 export const STATE_LABELS = {
   draft: 'Draft',
   submitted: 'Submitted',
-  under_review: 'Under Review',
-  needs_revision: 'Needs Revision',
+  under_review: 'Under review',
+  needs_revision: 'Needs revision',
   approved: 'Approved',
   completed: 'Completed',
 }
 
-export const STATE_COLORS = {
-  draft: '#6c757d',
-  submitted: '#0d6efd',
-  under_review: '#fd7e14',
-  needs_revision: '#dc3545',
-  approved: '#198754',
-  completed: '#0dcaf0',
+export const STATE_TEXT_CLASSES = {
+  draft: 'text-muted',
+  submitted: 'text-accent',
+  under_review: 'text-warn-text',
+  needs_revision: 'text-danger-text font-medium',
+  approved: 'text-ok',
+  completed: 'text-ok',
 }
-

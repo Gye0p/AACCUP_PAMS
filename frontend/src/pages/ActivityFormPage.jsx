@@ -2,14 +2,16 @@ import { useEffect, useReducer, useState } from 'react'
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchActivity, fetchAreaAssignment, createActivity, updateActivity } from '../api'
-import { formatDateShort } from '../utils'
+import { formatDateShort, getAreaLabel, getUrgencyClass, formatDate } from '../utils'
 import Layout from '../components/Layout'
+import { useAuth } from '../context/useAuth'
 
 export default function ActivityFormPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [searchParams] = useSearchParams()
   const { id: editId } = useParams()
+  const { isAdmin, isProgramHead, isAreaCoordinator } = useAuth()
 
   const areaAssignmentIri = searchParams.get('areaAssignment') || ''
   const requestedDeadline = searchParams.get('deadline') || ''
@@ -55,8 +57,16 @@ export default function ActivityFormPage() {
       },
     })
   }, [activity])
+
   const [error, setError] = useState('')
   const maxDate = deadline ? formatDateShort(deadline) : ''
+  const deadlineDisplay = deadline ? formatDate(deadline) : null
+  const deadlineUrgencyClass = deadlineDisplay && activity
+    ? getUrgencyClass(activity?.daysRemaining ?? 999)
+    : 'text-warn-text'
+
+  const canSubmitForReview = editId && (isAdmin() || isProgramHead() || isAreaCoordinator())
+    && (activity?.state === 'draft' || activity?.state === 'needs_revision')
 
   const mutation = useMutation({
     mutationFn: (data) => editId
@@ -85,6 +95,7 @@ export default function ActivityFormPage() {
   }
 
   const handleTransition = (transition) => {
+    setError('')
     mutation.mutate({ transition })
   }
 
@@ -93,7 +104,7 @@ export default function ActivityFormPage() {
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-[12px] text-[#8a8a8a] hover:text-[#b0b0b0] transition-colors mb-5"
+        className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors mb-5"
       >
         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
@@ -102,10 +113,10 @@ export default function ActivityFormPage() {
       </button>
 
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-white" style={{ fontFamily: 'Poppins, sans-serif' }}>
-          {editId ? 'Edit Activity' : 'New Compliance Activity'}
+        <h1 className="text-lg font-semibold text-ink">
+          {editId ? 'Edit activity' : 'New compliance activity'}
         </h1>
-        <p className="text-[13px] text-[#8a8a8a] mt-1">
+        <p className="text-sm text-muted mt-1">
           {editId
             ? 'Update the activity details below.'
             : 'Fill in the details for this compliance activity.'}
@@ -115,148 +126,116 @@ export default function ActivityFormPage() {
       <div className="max-w-xl">
         {/* Context banner */}
         {aa && (
-          <div className="bg-[#1a1a1a] border border-[#252525] rounded-md px-4 py-3 mb-5 flex items-center gap-3">
-            <span className="text-[12px] font-semibold text-[#76ff03]">Area {aa.area?.areaNumber}</span>
-            <span className="text-[#3a3a3a]">—</span>
-            <span className="text-[13px] text-[#b0b0b0]">{aa.area?.name}</span>
-            {maxDate && (
-              <>
-                <span className="text-[#3a3a3a] ml-auto">Deadline</span>
-                <span className="text-[12px] font-medium text-[#f59e0b]">{maxDate}</span>
-              </>
-            )}
+          <div className="bg-surface border border-border rounded-md px-4 py-3 mb-5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-xs font-semibold text-accent">{getAreaLabel(aa.area)}</span>
+              <span className="text-muted">&mdash;</span>
+              <span className="text-sm text-ink">{aa.area?.name}</span>
+              {deadlineDisplay && (
+                <span className={`ml-auto text-xs ${deadlineUrgencyClass}`}>
+                  Compliance deadline: {deadlineDisplay}
+                </span>
+              )}
+            </div>
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="flex items-start gap-2.5 bg-[#1e1212] border border-[#4a1a1a] rounded px-4 py-3 mb-5">
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#f87171" strokeWidth="2" className="flex-shrink-0 mt-0.5">
+          <div className="flex items-start gap-2.5 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 mb-5">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-danger-text">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
-            <span className="text-[13px] text-[#f87171]">{error}</span>
+            <span className="text-sm text-danger-text">{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[12px] font-medium text-[#b0b0b0] mb-1.5">
-              Title <span className="text-[#ef4444]">*</span>
+            <label htmlFor="act-title" className="block text-xs font-medium text-ink mb-1.5">
+              Title <span className="text-danger-text">*</span>
             </label>
             <input
+              id="act-title"
               value={form.title}
               onChange={e => dispatchForm({ type: 'patch', patch: { title: e.target.value } })}
               required
               maxLength={300}
               placeholder="Activity title"
-              className="
-                w-full bg-[#1a1a1a] border border-[#2e2e2e] rounded
-                px-3 py-2.5 text-[13px] text-white placeholder-[#4a4a4a]
-                focus:outline-none focus:border-[#76ff03] focus:ring-1 focus:ring-[#76ff03]/20
-                transition-colors duration-150
-              "
+              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
             />
           </div>
 
           <div>
-            <label className="block text-[12px] font-medium text-[#b0b0b0] mb-1.5">
+            <label htmlFor="act-desc" className="block text-xs font-medium text-ink mb-1.5">
               Description
             </label>
             <textarea
+              id="act-desc"
               value={form.description}
               onChange={e => dispatchForm({ type: 'patch', patch: { description: e.target.value } })}
               placeholder="Optional description or notes"
               rows={3}
-              className="
-                w-full bg-[#1a1a1a] border border-[#2e2e2e] rounded
-                px-3 py-2.5 text-[13px] text-white placeholder-[#4a4a4a]
-                focus:outline-none focus:border-[#76ff03] focus:ring-1 focus:ring-[#76ff03]/20
-                transition-colors duration-150 resize-y
-              "
+              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition resize-y"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[12px] font-medium text-[#b0b0b0] mb-1.5">
-                Start Date <span className="text-[#ef4444]">*</span>
+              <label htmlFor="act-start" className="block text-xs font-medium text-ink mb-1.5">
+                Start date <span className="text-danger-text">*</span>
               </label>
               <input
+                id="act-start"
                 type="date"
                 value={form.startDate}
                 onChange={e => dispatchForm({ type: 'patch', patch: { startDate: e.target.value } })}
                 required
                 max={maxDate || undefined}
-                className="
-                  w-full bg-[#1a1a1a] border border-[#2e2e2e] rounded
-                  px-3 py-2.5 text-[13px] text-white
-                  focus:outline-none focus:border-[#76ff03] focus:ring-1 focus:ring-[#76ff03]/20
-                  transition-colors duration-150
-                "
+                className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
               />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-[#b0b0b0] mb-1.5">
-                End Date <span className="text-[#ef4444]">*</span>
-                {maxDate && <span className="text-[#8a8a8a] font-normal ml-1">(max: {maxDate})</span>}
+              <label htmlFor="act-end" className="block text-xs font-medium text-ink mb-1.5">
+                End date <span className="text-danger-text">*</span>
+                {maxDate && <span className="text-muted font-normal ml-1">(max: {maxDate})</span>}
               </label>
               <input
+                id="act-end"
                 type="date"
                 value={form.endDate}
                 onChange={e => dispatchForm({ type: 'patch', patch: { endDate: e.target.value } })}
                 required
                 max={maxDate || undefined}
-                className="
-                  w-full bg-[#1a1a1a] border border-[#2e2e2e] rounded
-                  px-3 py-2.5 text-[13px] text-white
-                  focus:outline-none focus:border-[#76ff03] focus:ring-1 focus:ring-[#76ff03]/20
-                  transition-colors duration-150
-                "
+                className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
               />
             </div>
           </div>
 
-          {/* Actions */}
+          {/* Actions — only show what current role can do */}
           <div className="flex items-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="
-                text-[13px] font-medium text-[#b0b0b0] hover:text-white
-                border border-[#2e2e2e] hover:border-[#424242]
-                bg-transparent hover:bg-[#1e1e1e]
-                px-4 py-2.5 rounded transition-all duration-150
-              "
+              className="text-sm font-medium text-muted hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="
-                bg-[#76ff03] hover:bg-[#65e000] active:bg-[#56cc00]
-                text-[#121212] font-semibold text-[13px]
-                px-4 py-2.5 rounded
-                transition-colors duration-150
-                disabled:opacity-50 disabled:cursor-not-allowed
-              "
+              className="bg-accent text-panel font-semibold text-sm px-4 py-2 rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {mutation.isPending ? 'Saving…' : (editId ? 'Update Activity' : 'Create Activity')}
+              {mutation.isPending ? 'Saving…' : (editId ? 'Update activity' : 'Create activity')}
             </button>
-            {editId && (
+            {canSubmitForReview && (
               <button
                 type="button"
                 onClick={() => handleTransition('submit')}
                 disabled={mutation.isPending}
-                className="
-                  bg-[#1a3a1a] hover:bg-[#254a25] border border-[#2a4a2a]
-                  text-[#4ade80] font-medium text-[13px]
-                  px-4 py-2.5 rounded
-                  transition-all duration-150
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                "
+                className="border border-ok/30 bg-ok/5 text-ok font-medium text-sm px-4 py-2 rounded-md hover:bg-ok/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Submit for Review
+                Submit for review
               </button>
             )}
           </div>

@@ -114,6 +114,9 @@ class EvidenceUploadController extends AbstractController
             'id' => $evidence->getId(),
             'fileName' => $evidence->getFileName(),
             'originalName' => $evidence->getOriginalName(),
+            'fileSize' => $evidence->getFileSize(),
+            'mimeType' => $evidence->getMimeType(),
+            'uploadedAt' => $evidence->getUploadedAt()?->format(\DateTimeInterface::ATOM),
         ], 201);
     }
 }

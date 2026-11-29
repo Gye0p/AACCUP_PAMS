@@ -37,13 +37,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['user:read'])]
+    #[Groups(['user:read', 'activity:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 180, unique: true)]
     #[Assert\NotBlank]
     #[Assert\Email]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'user:write', 'activity:read'])]
     private ?string $email = null;
 
     #[ORM\Column]
@@ -117,7 +117,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getLastName(): ?string { return $this->lastName; }
     public function setLastName(string $lastName): static { $this->lastName = $lastName; return $this; }
 
-    #[Groups(['user:read'])]
+    #[Groups(['user:read', 'activity:read', 'assignment:read'])]
     public function getFullName(): string { return $this->firstName . ' ' . $this->lastName; }
 
     public function getCollege(): ?College { return $this->college; }

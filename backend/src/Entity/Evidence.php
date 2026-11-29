@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
@@ -15,6 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Vich\UploaderBundle\Mapping\Annotation as Vich;
 
 #[ORM\Entity(repositoryClass: EvidenceRepository::class)]
+#[ApiFilter(SearchFilter::class, properties: ['activity' => 'exact', 'areaAssignment' => 'exact'])]
 #[Vich\Uploadable]
 #[ApiResource(
     operations: [
@@ -35,7 +38,7 @@ class Evidence
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['evidence:read', 'activity:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?int $id = null;
 
     /** Activity-level evidence (optional — either this or areaAssignment must be set) */
@@ -71,27 +74,27 @@ class Evidence
     private ?File $file = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['evidence:read', 'activity:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?string $fileName = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['evidence:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?int $fileSize = null;
 
     #[ORM\Column(length: 100, nullable: true)]
-    #[Groups(['evidence:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?string $mimeType = null;
 
     #[ORM\Column(length: 300, nullable: true)]
-    #[Groups(['evidence:read', 'evidence:write'])]
+    #[Groups(['evidence:read', 'evidence:write', 'activity:read', 'assignment:read'])]
     private ?string $originalName = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    #[Groups(['evidence:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?\DateTimeImmutable $uploadedAt = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
-    #[Groups(['evidence:read'])]
+    #[Groups(['evidence:read', 'activity:read', 'assignment:read'])]
     private ?User $uploadedBy = null;
 
     public function getId(): ?int { return $this->id; }

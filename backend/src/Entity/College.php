@@ -34,17 +34,17 @@ class College
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['college:read', 'program:read', 'user:read'])]
+    #[Groups(['college:read', 'program:read', 'user:read', 'cycle:read', 'assignment:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 200)]
     #[Assert\NotBlank]
-    #[Groups(['college:read', 'college:write', 'program:read', 'user:read'])]
+    #[Groups(['college:read', 'college:write', 'program:read', 'user:read', 'cycle:read', 'assignment:read'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank]
-    #[Groups(['college:read', 'college:write', 'program:read', 'user:read'])]
+    #[Groups(['college:read', 'college:write', 'program:read', 'user:read', 'cycle:read', 'assignment:read'])]
     private ?string $code = null;
 
     #[ORM\OneToMany(targetEntity: Program::class, mappedBy: 'college')]

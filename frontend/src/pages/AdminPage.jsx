@@ -12,6 +12,7 @@ import {
   fetchAreas,
   resetUserPassword,
 } from '../api'
+import { formatDate, STATE_TEXT_CLASSES } from '../utils'
 import Layout from '../components/Layout'
 
 export default function AdminPage() {
@@ -19,16 +20,17 @@ export default function AdminPage() {
 
   const { data: cycles, isLoading: loadingCycles } = useQuery({
     queryKey: ['admin-cycles'],
-    queryFn: fetchCycles
+    queryFn: fetchCycles,
   })
 
   const { data: programs } = useQuery({
     queryKey: ['programs'],
-    queryFn: fetchPrograms
+    queryFn: fetchPrograms,
   })
+
   const { data: areas = [] } = useQuery({
     queryKey: ['aaccup-areas'],
-    queryFn: fetchAreas
+    queryFn: fetchAreas,
   })
 
   const [form, setForm] = useState({
@@ -47,7 +49,7 @@ export default function AdminPage() {
       qc.invalidateQueries({ queryKey: ['admin-cycles'] })
       setForm({ program: '', academicYear: '', sarReceivedDate: '', programType: '', optionalAreaIds: [] })
       setFormError('')
-      setSuccessMsg('Cycle launched successfully. Its accreditation areas were generated.')
+      setSuccessMsg('Cycle launched. Accreditation areas were generated automatically.')
       setTimeout(() => setSuccessMsg(''), 5000)
     },
     onError: (err) => {
@@ -58,7 +60,7 @@ export default function AdminPage() {
   const handleSubmit = (e) => {
     e.preventDefault()
     setFormError('')
-    const selectedProgram = programs?.find(program => program['@id'] === form.program)
+    const selectedProgram = programs?.find(p => p['@id'] === form.program)
     const accreditationLevel = selectedProgram?.accreditationLevel
     if (accreditationLevel === 'Level III') {
       if (!form.programType) {
@@ -79,36 +81,30 @@ export default function AdminPage() {
     })
   }
 
-  const selectedProgram = programs?.find(program => program['@id'] === form.program)
+  const selectedProgram = programs?.find(p => p['@id'] === form.program)
   const accreditationLevel = selectedProgram?.accreditationLevel
+  // Optional area codes for Level III
   const level3OptionalCodes = form.programType === 'graduate'
     ? ['STANDARD_VI', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
     : ['STANDARD_V', 'STANDARD_II', 'STANDARD_VII', 'LEVEL3_LICENSURE_EXAMINATION', 'LEVEL3_CONSORTIA_LINKAGES']
-  const level3Labels = {
-    STANDARD_V: 'Area V — Research',
-    STANDARD_VI: 'Area VI — Extension',
-    STANDARD_VII: 'Area VII — Library',
-    STANDARD_II: 'Area II — Faculty Development',
-  }
-  const optionalAreas = areas.filter(area => level3OptionalCodes.includes(area.code))
+  const optionalAreas = areas.filter(a => level3OptionalCodes.includes(a.code))
+
   const toggleOptionalArea = (areaId) => {
-    setForm(previous => {
-      const selected = previous.optionalAreaIds.includes(areaId)
-        ? previous.optionalAreaIds.filter(id => id !== areaId)
-        : previous.optionalAreaIds.length < 2
-          ? [...previous.optionalAreaIds, areaId]
-          : previous.optionalAreaIds
-      return { ...previous, optionalAreaIds: selected }
+    setForm(prev => {
+      const selected = prev.optionalAreaIds.includes(areaId)
+        ? prev.optionalAreaIds.filter(id => id !== areaId)
+        : prev.optionalAreaIds.length < 2
+          ? [...prev.optionalAreaIds, areaId]
+          : prev.optionalAreaIds
+      return { ...prev, optionalAreaIds: selected }
     })
   }
 
   return (
     <Layout>
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-white" style={{ fontFamily: 'Poppins, sans-serif' }}>
-          Administration
-        </h1>
-        <p className="text-[13px] text-[#8a8a8a] mt-1">
+        <h1 className="text-lg font-semibold text-ink">Administration</h1>
+        <p className="text-sm text-muted mt-1">
           Manage accreditation cycles, programs, and system configuration.
         </p>
       </div>
@@ -116,26 +112,24 @@ export default function AdminPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Launch cycle form */}
         <div className="lg:col-span-1">
-          <div className="bg-[#1a1a1a] border border-[#252525] rounded-md p-5">
-            <h2 className="text-[14px] font-semibold text-white mb-4" style={{ fontFamily: 'Poppins, sans-serif' }}>
-              Launch New Cycle
-            </h2>
+          <div className="bg-panel border border-border rounded-md p-5">
+            <h2 className="text-sm font-semibold text-ink mb-4">Launch new cycle</h2>
 
             {successMsg && (
-              <div className="flex items-start gap-2.5 bg-[#0f1e10] border border-[#1a4a1a] rounded px-3 py-2.5 mb-4">
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#4ade80" strokeWidth="2" className="flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-2.5 bg-ok/5 border border-ok/20 rounded-md px-3 py-2.5 mb-4">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-ok">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
                 </svg>
-                <span className="text-[12px] text-[#4ade80]">{successMsg}</span>
+                <span className="text-xs text-ok">{successMsg}</span>
               </div>
             )}
 
             {formError && (
-              <div className="flex items-start gap-2.5 bg-[#1e1212] border border-[#4a1a1a] rounded px-3 py-2.5 mb-4">
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#f87171" strokeWidth="2" className="flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-2.5 rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 mb-4">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-danger-text">
                   <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
                 </svg>
-                <span className="text-[12px] text-[#f87171]">{formError}</span>
+                <span className="text-xs text-danger-text">{formError}</span>
               </div>
             )}
 
@@ -159,15 +153,15 @@ export default function AdminPage() {
                 </select>
               </FormField>
 
-              <FormField label="Current Accreditation Level">
-                <div className="form-input text-[#b0b0b0]">
+              <FormField label="Accreditation level">
+                <div className="form-input text-muted">
                   {accreditationLevel || 'Select a program first'}
                 </div>
               </FormField>
 
               {accreditationLevel === 'Level III' && (
                 <>
-                  <FormField label="Program Type" required>
+                  <FormField label="Program type" required>
                     <select
                       value={form.programType}
                       onChange={e => setForm(f => ({
@@ -179,38 +173,31 @@ export default function AdminPage() {
                       className="form-select"
                     >
                       <option value="">Select program type</option>
-                      <option value="undergraduate">Undergraduate — mandatory: III Instruction, VI Extension</option>
-                      <option value="graduate">Graduate — mandatory: III Instruction, V Research</option>
+                      <option value="undergraduate">Undergraduate — mandatory: Area III Instruction, Area VI Extension</option>
+                      <option value="graduate">Graduate — mandatory: Area III Instruction, Area V Research</option>
                     </select>
                   </FormField>
 
                   {form.programType && (
                     <div>
-                      <label className="block text-[12px] font-medium text-[#b0b0b0] mb-2">
-                        Select 2 Optional Areas
-                        <span className="text-[#6b6b6b] ml-2">
-                          {form.optionalAreaIds.length}/2 selected
-                        </span>
+                      <label className="block text-xs font-medium text-ink mb-2">
+                        Select 2 optional areas
+                        <span className="text-muted ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
                       </label>
                       <div className="space-y-1.5 max-h-56 overflow-y-auto">
                         {optionalAreas.map(area => (
                           <label
                             key={area.id}
-                            className="flex items-start gap-2 text-[12px] text-[#b0b0b0] bg-[#121212] border border-[#2e2e2e] rounded px-3 py-2"
+                            className="flex items-start gap-2 text-xs text-ink bg-surface border border-border rounded-md px-3 py-2 cursor-pointer"
                           >
                             <input
                               type="checkbox"
                               checked={form.optionalAreaIds.includes(area.id)}
                               onChange={() => toggleOptionalArea(area.id)}
-                              className="mt-0.5 accent-[#76ff03]"
+                              className="mt-0.5 accent-accent"
                             />
                             <span>
-                              {level3Labels[area.code]
-                                ? <strong className="text-[#76ff03]">{level3Labels[area.code]}</strong>
-                                : <>
-                                    <strong className="text-[#76ff03]">{area.name}</strong>
-                                  </>
-                              }
+                              {area.displayLabel || area.name}
                             </span>
                           </label>
                         ))}
@@ -220,17 +207,17 @@ export default function AdminPage() {
                 </>
               )}
 
-              <FormField label="Academic Year" required>
+              <FormField label="Academic year" required>
                 <input
                   value={form.academicYear}
                   onChange={e => setForm(f => ({ ...f, academicYear: e.target.value }))}
-                  placeholder="e.g. 2025–2026"
+                  placeholder="e.g. 2025-2026"
                   required
                   className="form-input"
                 />
               </FormField>
 
-              <FormField label="SAR Received Date" required>
+              <FormField label="SAR received date" required>
                 <input
                   type="date"
                   value={form.sarReceivedDate}
@@ -243,13 +230,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="
-                  w-full bg-[#76ff03] hover:bg-[#65e000] active:bg-[#56cc00]
-                  text-[#121212] font-semibold text-[13px]
-                  px-4 py-2.5 rounded
-                  transition-colors duration-150
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                "
+                className="w-full bg-accent text-panel font-semibold text-sm px-4 py-2.5 rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {createMutation.isPending ? (
                   <span className="flex items-center justify-center gap-2">
@@ -258,54 +239,54 @@ export default function AdminPage() {
                     </svg>
                     Launching…
                   </span>
-                ) : 'Launch Cycle'}
+                ) : 'Launch cycle'}
               </button>
             </form>
           </div>
 
-            <InternalAccreditorAssignmentPanel />
+          <InternalAccreditorAssignmentPanel />
         </div>
 
         {/* Cycles table */}
         <div className="lg:col-span-2">
-          <div className="bg-[#1a1a1a] border border-[#252525] rounded-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#252525]">
-              <h2 className="text-[14px] font-semibold text-white" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                All Cycles
-              </h2>
+          <div className="bg-panel border border-border rounded-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-border">
+              <h2 className="text-sm font-semibold text-ink">All cycles</h2>
             </div>
 
             {loadingCycles ? (
               <div className="p-5 space-y-3">
                 {[1,2,3].map(i => (
-                  <div key={i} className="h-10 bg-[#222] rounded animate-pulse" />
+                  <div key={i} className="h-10 bg-surface rounded-md animate-pulse" />
                 ))}
               </div>
             ) : cycles?.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <p className="text-[13px] text-[#6b6b6b]">No cycles created yet.</p>
+                <p className="text-sm text-muted">No cycles created yet.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-[13px]">
+                <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#252525]">
+                    <tr className="border-b border-border">
                       <Th>ID</Th>
                       <Th>Program</Th>
-                      <Th>Academic Year</Th>
-                      <Th>Compliance Deadline</Th>
+                      <Th>Academic year</Th>
+                      <Th>Compliance deadline</Th>
                       <Th>Status</Th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1e1e1e]">
+                  <tbody className="divide-y divide-border">
                     {cycles?.map(c => (
-                      <tr key={c.id} className="hover:bg-[#1e1e1e] transition-colors duration-100">
-                        <Td className="text-[#6b6b6b] font-mono text-[11px]">{c.id}</Td>
-                        <Td className="font-medium text-[#d0d0d0]">{c.program?.code}</Td>
-                        <Td className="text-[#b0b0b0]">{c.academicYear}</Td>
-                        <Td className="text-[#b0b0b0]">{new Date(c.complianceDeadline).toLocaleDateString('en-PH')}</Td>
+                      <tr key={c.id} className="hover:bg-surface transition-colors duration-100">
+                        <Td className="text-muted font-mono text-xs">{c.id}</Td>
+                        <Td className="font-medium text-ink">{c.program?.code}</Td>
+                        <Td className="text-muted">{c.academicYear}</Td>
+                        <Td className="text-muted">{formatDate(c.complianceDeadline)}</Td>
                         <Td>
-                          <CycleStatusPill status={c.status} />
+                          <span className={`text-xs ${STATE_TEXT_CLASSES[c.status] || 'text-muted'}`}>
+                            {c.status}
+                          </span>
                         </Td>
                       </tr>
                     ))}
@@ -377,18 +358,25 @@ function InternalAccreditorAssignmentPanel() {
     },
   })
 
-  const internalAccreditors = users.filter(user => user.role === 'ROLE_INTERNAL_ACCREDITOR')
+  const internalAccreditors = users.filter(u => u.role === 'ROLE_INTERNAL_ACCREDITOR')
+
+  const areaLabel = (aa) => {
+    if (!aa.area) return 'Unknown area'
+    return aa.area.framework === 'LEVEL_IV'
+      ? `Outcome area ${aa.area.areaNumber?.replace('IV-', '')}`
+      : aa.area.displayLabel || `Area ${aa.area.areaNumber}`
+  }
 
   return (
-    <div className="bg-[#1a1a1a] border border-[#252525] rounded-md p-5 mt-6">
-      <h2 className="text-[14px] font-semibold text-white mb-1" style={{ fontFamily: 'Poppins, sans-serif' }}>
-        Assign Internal Accreditor
-      </h2>
-      <p className="text-[12px] text-[#6b6b6b] mb-4">
+    <div className="bg-panel border border-border rounded-md p-5 mt-6">
+      <h2 className="text-sm font-semibold text-ink mb-1">Assign internal accreditor</h2>
+      <p className="text-xs text-muted mb-4">
         Assign an IA to a specific accreditation area in a program.
       </p>
 
-      {error && <p className="text-[12px] text-[#f87171] mb-3">{error}</p>}
+      {error && (
+        <p className="text-xs text-danger-text mb-3">{error}</p>
+      )}
 
       <form
         className="space-y-3"
@@ -398,21 +386,23 @@ function InternalAccreditorAssignmentPanel() {
         }}
       >
         <select value={internalAccreditor} onChange={event => setInternalAccreditor(event.target.value)} required className="form-select w-full">
-          <option value="">Select Internal Accreditor</option>
+          <option value="">Select internal accreditor</option>
           {internalAccreditors.map(user => (
             <option key={user.id} value={user['@id'] || `/api/users/${user.id}`}>
               {user.fullName || user.email}
             </option>
           ))}
         </select>
+
         <select value={program} onChange={event => setProgram(event.target.value)} required className="form-select w-full">
           <option value="">Select program</option>
-          {programs.map(programOption => (
-            <option key={programOption.id} value={programOption['@id'] || `/api/programs/${programOption.id}`}>
-              {programOption.name} ({programOption.code})
+          {programs.map(p => (
+            <option key={p.id} value={p['@id'] || `/api/programs/${p.id}`}>
+              {p.name} ({p.code})
             </option>
           ))}
         </select>
+
         <select
           value={areaAssignment}
           onChange={event => setAreaAssignment(event.target.value)}
@@ -421,44 +411,36 @@ function InternalAccreditorAssignmentPanel() {
         >
           <option value="">Select accreditation area</option>
           {areaAssignments
-            .filter(assignment => !program || assignment.cycle?.program?.['@id'] === program)
-            .map(assignment => (
-              <option
-                key={assignment.id}
-                value={assignment['@id'] || `/api/area_assignments/${assignment.id}`}
-              >
-                {assignment.cycle?.program?.code} - {assignment.area?.framework === 'LEVEL_IV'
-                  ? `Outcome Area ${assignment.area.areaNumber?.replace('IV-', '')}`
-                  : `Area ${assignment.area?.areaNumber}`} - {assignment.area?.name}
+            .filter(aa => !program || aa.cycle?.program?.['@id'] === program)
+            .map(aa => (
+              <option key={aa.id} value={aa['@id'] || `/api/area_assignments/${aa.id}`}>
+                {aa.cycle?.program?.code} &mdash; {areaLabel(aa)} &mdash; {aa.area?.name}
               </option>
             ))}
         </select>
+
         <button
           type="submit"
           disabled={createMutation.isPending}
-          className="w-full bg-[#76ff03] hover:bg-[#65e000] text-[#121212] font-semibold text-[13px] px-4 py-2.5 rounded disabled:opacity-50"
+          className="w-full bg-accent text-panel font-semibold text-sm px-4 py-2 rounded-md disabled:opacity-50 hover:opacity-90 transition-opacity"
         >
-          {createMutation.isPending ? 'Assigning...' : 'Assign Area'}
+          {createMutation.isPending ? 'Assigning…' : 'Assign area'}
         </button>
       </form>
 
       {!isLoading && assignments.length > 0 && (
         <div className="mt-4 space-y-2">
-          {assignments.map(assignment => (
-            <div key={assignment.id} className="flex items-center justify-between gap-2 text-[11px] text-[#8a8a8a]">
+          {assignments.map(a => (
+            <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted">
               <span>
-                {assignment.internalAccreditor?.email} - {assignment.program?.code || assignment.program?.name}
-                {assignment.areaAssignment?.area
-                  ? ` - ${assignment.areaAssignment.area.framework === 'LEVEL_IV'
-                      ? `Outcome Area ${assignment.areaAssignment.area.areaNumber?.replace('IV-', '')}`
-                      : `Area ${assignment.areaAssignment.area.areaNumber}`}`
-                  : ''}
+                {a.internalAccreditor?.email} &mdash; {a.program?.code || a.program?.name}
+                {a.areaAssignment?.area ? ` — ${areaLabel(a.areaAssignment)}` : ''}
               </span>
               <button
                 type="button"
-                onClick={() => deleteMutation.mutate(assignment.id)}
+                onClick={() => deleteMutation.mutate(a.id)}
                 disabled={deleteMutation.isPending}
-                className="text-[#f87171] hover:text-[#fca5a5] disabled:opacity-50"
+                className="text-danger-text hover:underline disabled:opacity-50 flex-shrink-0"
               >
                 Remove
               </button>
@@ -467,12 +449,13 @@ function InternalAccreditorAssignmentPanel() {
         </div>
       )}
 
-      <div className="mt-6 border-t border-[#252525] pt-5">
-        <h3 className="text-[13px] font-semibold text-white mb-1">Reset User Password</h3>
-        <p className="text-[12px] text-[#6b6b6b] mb-3">
+      {/* Password reset */}
+      <div className="mt-6 border-t border-border pt-5">
+        <h3 className="text-sm font-semibold text-ink mb-1">Reset user password</h3>
+        <p className="text-xs text-muted mb-3">
           Set a new password directly for an authorized user.
         </p>
-        {resetMessage && <p className="text-[12px] text-[#4ade80] mb-3">{resetMessage}</p>}
+        {resetMessage && <p className="text-xs text-ok mb-3">{resetMessage}</p>}
         <form
           className="space-y-3"
           onSubmit={(event) => {
@@ -498,9 +481,9 @@ function InternalAccreditorAssignmentPanel() {
           <button
             type="submit"
             disabled={resetPasswordMutation.isPending}
-            className="w-full bg-[#3b82f6] hover:bg-[#2563eb] text-white font-semibold text-[13px] px-4 py-2.5 rounded disabled:opacity-50"
+            className="w-full bg-accent text-panel font-semibold text-sm px-4 py-2 rounded-md disabled:opacity-50 hover:opacity-90 transition-opacity"
           >
-            {resetPasswordMutation.isPending ? 'Resetting...' : 'Reset Password'}
+            {resetPasswordMutation.isPending ? 'Resetting…' : 'Reset password'}
           </button>
         </form>
       </div>
@@ -511,8 +494,8 @@ function InternalAccreditorAssignmentPanel() {
 function FormField({ label, required, children }) {
   return (
     <div>
-      <label className="block text-[12px] font-medium text-[#b0b0b0] mb-1.5">
-        {label}{required && <span className="text-[#ef4444] ml-0.5">*</span>}
+      <label className="block text-xs font-medium text-ink mb-1.5">
+        {label}{required && <span className="text-danger-text ml-0.5">*</span>}
       </label>
       {children}
     </div>
@@ -521,7 +504,7 @@ function FormField({ label, required, children }) {
 
 function Th({ children }) {
   return (
-    <th className="px-4 py-3 text-left text-[11px] font-medium text-[#6b6b6b] uppercase tracking-wider whitespace-nowrap">
+    <th className="px-4 py-3 text-left text-xs font-medium text-muted whitespace-nowrap">
       {children}
     </th>
   )
@@ -530,18 +513,5 @@ function Th({ children }) {
 function Td({ children, className = '' }) {
   return (
     <td className={`px-4 py-3 ${className}`}>{children}</td>
-  )
-}
-
-function CycleStatusPill({ status }) {
-  const map = {
-    active:    'bg-[#76ff03]/10 text-[#76ff03]',
-    completed: 'bg-[#3b82f6]/10 text-[#60a5fa]',
-  }
-  const cls = map[status] || 'bg-[#252525] text-[#8a8a8a]'
-  return (
-    <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded uppercase tracking-wide ${cls}`}>
-      {status}
-    </span>
   )
 }

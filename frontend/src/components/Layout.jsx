@@ -19,26 +19,33 @@ export default function Layout({ children }) {
   const roleLabel = ROLE_LABELS[primaryRole] || 'User'
 
   const isActive = (path) => location.pathname === path
+
   const pageTitle = isActive('/admin')
     ? 'Administration'
     : isActive('/dashboard')
       ? 'Dashboard'
       : location.pathname.startsWith('/cycles/')
-        ? 'Cycle Details'
+        ? 'Cycle details'
         : location.pathname.startsWith('/ia-review/')
-          ? 'IA Review'
+          ? 'IA review'
           : location.pathname.startsWith('/activities/')
-            ? 'Compliance Activity'
+            ? 'Compliance activity'
             : location.pathname.startsWith('/evidence/')
               ? 'Evidence'
               : 'AACCUP PAMS'
 
+  const initials = user?.firstName
+    ? `${user.firstName[0]}${user.lastName?.[0] || ''}`.toUpperCase()
+    : (user?.email || 'U').slice(0, 1).toUpperCase()
+
+  const displayName = user?.fullName || user?.email || 'User'
+
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f7f9ff]">
+    <div className="flex h-screen overflow-hidden bg-page">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-[#0a2b5e]/40 lg:hidden"
+          className="fixed inset-0 z-20 bg-ink/30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -47,20 +54,20 @@ export default function Layout({ children }) {
       <aside
         className={`
           fixed top-0 left-0 z-30 h-screen w-60 flex flex-col
-          bg-white border-r border-[#dbe4f0] shadow-[8px_0_30px_rgba(20,61,118,.06)]
+          bg-panel border-r border-border
           transform transition-transform duration-200 ease-in-out
           lg:sticky lg:top-0 lg:translate-x-0 lg:z-auto
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-[#dbe4f0]">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
           <img src="/quamc-logo.png" alt="NORSU QUAMC" className="h-9 w-9 object-contain" />
           <div>
-            <div className="text-[13px] font-semibold text-[#18243a] leading-tight" style={{ fontFamily: 'Poppins, sans-serif' }}>
+            <div className="text-sm font-semibold text-ink leading-tight">
               AACCUP PAMS
             </div>
-            <div className="text-[10px] text-[#718096] uppercase tracking-wider">
+            <div className="text-xs text-muted uppercase tracking-wider">
               Quality Assurance
             </div>
           </div>
@@ -97,25 +104,25 @@ export default function Layout({ children }) {
         </nav>
 
         {/* Account section */}
-        <div className="mt-auto border-t border-[#dbe4f0] p-3">
-          <div className="rounded-xl border border-[#dbe4f0] bg-[#fbfcff] p-3">
+        <div className="mt-auto border-t border-border p-3">
+          <div className="rounded-md border border-border bg-surface p-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#eaf2fc] text-[11px] font-semibold text-[#1768c7]">
-                {(user?.email || 'U').slice(0, 1).toUpperCase()}
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                {initials}
               </div>
               <div className="min-w-0">
-                <div className="text-[12px] font-medium text-[#263650] truncate">{user?.email}</div>
-                <div className="text-[10px] text-[#718096] uppercase tracking-wider">{roleLabel}</div>
+                <div className="text-xs font-medium text-ink truncate">{displayName}</div>
+                <div className="text-xs text-muted uppercase tracking-wider">{roleLabel}</div>
               </div>
             </div>
             <button
               onClick={handleLogout}
-              className="mt-3 w-full border-t border-[#dbe4f0] px-2 pt-3 text-left text-[12px] text-[#718096] hover:text-[#1768c7] transition-colors duration-150 flex items-center gap-2 group"
+              className="mt-3 w-full border-t border-border px-2 pt-3 text-left text-xs text-muted hover:text-accent transition-colors duration-150 flex items-center gap-2"
             >
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75" className="flex-shrink-0">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
               </svg>
-              Sign Out
+              Sign out
             </button>
           </div>
         </div>
@@ -123,32 +130,30 @@ export default function Layout({ children }) {
 
       {/* MAIN */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Compact header */}
-        <header className="sticky top-0 z-10 h-[68.8px] min-h-[68.8px] w-full flex flex-shrink-0 items-center justify-between px-4 lg:px-8 border-b border-[#dbe4f0] bg-white/95 backdrop-blur">
+        {/* Header */}
+        <header className="sticky top-0 z-10 h-[52px] min-h-[52px] w-full flex flex-shrink-0 items-center justify-between px-4 lg:px-8 border-b border-border bg-panel">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded text-[#718096] hover:text-[#1768c7] hover:bg-[#edf3fb] transition-colors"
+              className="lg:hidden p-1.5 rounded-md text-muted hover:text-ink hover:bg-surface transition-colors"
               aria-label="Open navigation"
             >
               <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
               </svg>
             </button>
-            <h1 className="truncate text-[13px] font-semibold text-[#18243a]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-              {pageTitle}
-            </h1>
+            <h1 className="truncate text-sm font-semibold text-ink">{pageTitle}</h1>
           </div>
 
           <div className="flex items-center gap-2">
             <NotificationBell />
-            <div className="hidden sm:flex h-7 items-center border-l border-[#dbe4f0] pl-3">
-              <div className="max-w-44 truncate text-[11px] text-[#718096]">{user?.email}</div>
+            <div className="hidden sm:flex h-7 items-center border-l border-border pl-3">
+              <div className="max-w-44 truncate text-xs text-muted">{user?.email}</div>
             </div>
           </div>
         </header>
 
-        <main className="app-main-scroll flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-6 py-8 lg:px-8">
             {children}
           </div>
@@ -163,15 +168,15 @@ function NavItem({ to, label, active, icon }) {
     <Link
       to={to}
       className={`
-        flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] font-medium
+        flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm font-medium
         transition-colors duration-150
         ${active
-          ? 'bg-[#76ff03]/10 text-[#76ff03]'
-          : 'text-[#718096] hover:text-[#1768c7] hover:bg-[#edf3fb]'
+          ? 'bg-surface text-accent'
+          : 'text-muted hover:text-ink hover:bg-surface'
         }
       `}
     >
-      <span className={`flex-shrink-0 ${active ? 'text-[#76ff03]' : ''}`}>{icon}</span>
+      <span className={`flex-shrink-0 ${active ? 'text-accent' : ''}`}>{icon}</span>
       {label}
     </Link>
   )

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchCycle, fetchDashboard, fetchGantt } from '../api'
-import { getUrgencyLabel, formatDate } from '../utils'
+import { fetchDashboard, fetchGantt, fetchCycle } from '../api'
+import { getUrgencyClass, formatDeadlineSummary, formatDate } from '../utils'
 import { useAuth } from '../context/useAuth'
 import Layout from '../components/Layout'
 import GanttChart from '../components/GanttChart'
@@ -11,16 +11,26 @@ import { AreaAccordionItem } from './CycleDetailPage'
 export default function DashboardPage() {
   const { isAdmin, isAreaCoordinator, isProgramHead } = useAuth()
   const showDashboardGantt = isProgramHead()
-  const { data: cycles, isLoading, error } = useQuery({
+
+  const { data: cycles = [], isLoading, error } = useQuery({
     queryKey: ['dashboard'],
     queryFn: fetchDashboard,
   })
-  const activeCycle = cycles?.find(cycle => cycle.status === 'active') || cycles?.[0]
+
+  // Default to most urgent active cycle (API returns sorted by daysRemaining asc)
+  const [selectedCycleId, setSelectedCycleId] = useState(null)
+  const activeCycle = (() => {
+    if (!cycles.length) return null
+    if (selectedCycleId) return cycles.find(c => c.cycleId === selectedCycleId) || cycles[0]
+    return cycles[0]
+  })()
+
   const { data: ganttTasks, isLoading: isGanttLoading, error: ganttError } = useQuery({
     queryKey: ['dashboard-gantt', activeCycle?.cycleId],
     queryFn: () => fetchGantt(activeCycle.cycleId),
     enabled: showDashboardGantt && Boolean(activeCycle?.cycleId),
   })
+
   const { data: currentCycle } = useQuery({
     queryKey: ['dashboard-cycle', activeCycle?.cycleId],
     queryFn: () => fetchCycle(activeCycle.cycleId),
@@ -32,11 +42,11 @@ export default function DashboardPage() {
       <PageHeader isProgramHead={showDashboardGantt} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
         {[1, 2, 3].map(i => (
-          <div key={i} className="bg-[#1a1a1a] border border-[#252525] rounded-md p-5 animate-pulse">
-            <div className="h-3 w-24 bg-[#2a2a2a] rounded mb-3" />
-            <div className="h-4 w-40 bg-[#2a2a2a] rounded mb-5" />
-            <div className="h-3 w-32 bg-[#2a2a2a] rounded mb-2" />
-            <div className="h-3 w-28 bg-[#2a2a2a] rounded" />
+          <div key={i} className="bg-surface border border-border rounded-md p-5 animate-pulse">
+            <div className="h-3 w-24 bg-border rounded mb-3" />
+            <div className="h-4 w-40 bg-border rounded mb-5" />
+            <div className="h-3 w-32 bg-border rounded mb-2" />
+            <div className="h-3 w-28 bg-border rounded" />
           </div>
         ))}
       </div>
@@ -46,33 +56,55 @@ export default function DashboardPage() {
   if (error) return (
     <Layout>
       <PageHeader isProgramHead={showDashboardGantt} />
-      <div className="mt-6 bg-[#1e1212] border border-[#4a1a1a] rounded-md px-5 py-4 flex items-center gap-3">
-        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#f87171" strokeWidth="2">
+      <div className="mt-6 rounded-md border border-danger/30 bg-danger-soft px-5 py-4 flex items-center gap-3">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="text-danger-text flex-shrink-0">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
-        <span className="text-[13px] text-[#f87171]">Failed to load accreditation cycles. Please refresh and try again.</span>
+        <span className="text-sm text-danger-text">Failed to load accreditation cycles. Please refresh and try again.</span>
       </div>
     </Layout>
   )
 
   return (
     <Layout>
-      <PageHeader isProgramHead={showDashboardGantt} />
-
-      {/* Urgency legend */}
-      <div className="flex items-center gap-6 mt-4 mb-6">
-        <LegendItem color="#76ff03" label="30+ days remaining" />
-        <LegendItem color="#f59e0b" label="8–30 days" />
-        <LegendItem color="#ef4444" label="Under 8 days / Overdue" />
+      <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
+        <PageHeader isProgramHead={showDashboardGantt} />
+        {/* Cycle picker when multiple cycles */}
+        {showDashboardGantt && cycles.length > 1 && (
+          <select
+            value={activeCycle?.cycleId || ''}
+            onChange={e => setSelectedCycleId(Number(e.target.value))}
+            className="text-sm border border-border rounded-md bg-panel text-ink px-3 py-1.5 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+          >
+            {cycles.map(c => (
+              <option key={c.cycleId} value={c.cycleId}>
+                {c.programCode} — AY {c.academicYear}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
-      {cycles?.length === 0 ? (
+      {/* Urgency legend (only 8-30 days and overdue are "loud") */}
+      <div className="flex items-center gap-6 mb-5">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-warn flex-shrink-0" />
+          <span className="text-xs text-muted">8–30 days</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger flex-shrink-0" />
+          <span className="text-xs text-muted">Under 8 days / overdue</span>
+        </div>
+        <span className="text-xs text-muted">30+ days: no indicator</span>
+      </div>
+
+      {cycles.length === 0 ? (
         <EmptyState />
       ) : (
         <>
           {showDashboardGantt && activeCycle && (
             <>
-              <CurrentCyclePeriod cycle={activeCycle} />
+              <CycleSummaryBanner cycle={activeCycle} />
               <DashboardSchedule
                 cycle={activeCycle}
                 tasks={ganttTasks}
@@ -91,7 +123,7 @@ export default function DashboardPage() {
           )}
           {!showDashboardGantt && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {cycles?.map(cycle => (
+              {cycles.map(cycle => (
                 <CycleCard key={cycle.cycleId} cycle={cycle} />
               ))}
             </div>
@@ -102,81 +134,65 @@ export default function DashboardPage() {
   )
 }
 
-function CurrentCyclePeriod({ cycle }) {
+function CycleSummaryBanner({ cycle }) {
+  const urgencyClass = getUrgencyClass(cycle.daysRemaining)
   return (
-    <section className="mb-4 bg-[#1a1a1a] border border-[#252525] rounded-md px-5 py-4">
+    <section className="mb-4 bg-surface border border-border rounded-md px-5 py-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-[11px] font-medium text-[#6b6b6b] uppercase tracking-wider">
-            Current Cycle Period
+          <p className="text-xs font-medium text-muted uppercase tracking-wider">Current cycle</p>
+          <p className="text-base font-semibold text-ink mt-1">
+            {cycle.programCode} — AY {cycle.academicYear}
           </p>
-          <p className="text-[15px] font-semibold text-white mt-1">
-            AY {cycle.academicYear}
-          </p>
+          <p className="text-sm text-muted mt-0.5">{cycle.programName}</p>
         </div>
-        <div className="flex items-center gap-5">
-          <div>
-            <p className="text-[11px] text-[#6b6b6b]">Deadline</p>
-            <div className="flex items-center gap-2 mt-1">
-              <span
-                className="inline-block w-2 h-2 rounded-full flex-shrink-0"
-                style={{ background: getUrgencyColor(cycle.urgency) }}
-                aria-hidden="true"
-              />
-              <p className="text-[12px] text-[#c0c0c0] font-medium">{formatDate(cycle.deadline)}</p>
-            </div>
-            <p className="text-[10px] mt-1" style={{ color: getUrgencyColor(cycle.urgency) }}>
-              {getUrgencyLabel(cycle.daysRemaining)}
-            </p>
-          </div>
-          <StatusPill status={cycle.status} />
+        <div>
+          <p className="text-xs text-muted">Compliance deadline</p>
+          <p className="text-sm font-medium text-ink mt-0.5">{formatDate(cycle.deadline)}</p>
+          <p className={`text-xs mt-0.5 ${urgencyClass}`}>
+            {formatDeadlineSummary(cycle.daysRemaining, cycle.status)}
+          </p>
         </div>
       </div>
     </section>
   )
 }
 
-function getUrgencyColor(urgency) {
-  return {
-    green: '#76ff03',
-    amber: '#f59e0b',
-    red: '#ef4444',
-  }[urgency] || '#76ff03'
-}
-
 function DashboardSchedule({ cycle, tasks, isLoading, error }) {
   return (
-    <section className="mb-6 bg-[#1a1a1a] border border-[#252525] rounded-md overflow-hidden">
-      <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#252525]">
+    <section className="mb-6 bg-surface border border-border rounded-md overflow-hidden">
+      <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-border">
         <div>
-          <h2 className="text-[14px] font-semibold text-white">Current Cycle Schedule</h2>
-          <p className="text-[12px] text-[#8a8a8a] mt-1">
-            {cycle.programCode} · Active accreditation activities
+          <h2 className="text-sm font-semibold text-ink">Compliance schedule</h2>
+          <p className="text-xs text-muted mt-0.5">
+            {cycle.programCode} &middot; Approved and completed activities
           </p>
         </div>
         <Link
           to={`/cycles/${cycle.cycleId}`}
-          className="flex-shrink-0 text-[12px] font-medium text-[#76ff03] hover:text-white transition-colors"
+          className="flex-shrink-0 text-xs font-medium text-accent hover:underline"
         >
           Open cycle details
         </Link>
       </div>
       {isLoading && (
         <div className="h-40 p-5 animate-pulse">
-          <div className="h-full bg-[#222] rounded" />
+          <div className="h-full bg-border/30 rounded-md" />
         </div>
       )}
       {error && (
-        <div className="px-5 py-6 text-[13px] text-[#f87171]">
-          Failed to load the current cycle schedule.
+        <div className="px-5 py-6 text-sm text-danger-text">
+          Failed to load the compliance schedule.
         </div>
       )}
       {!isLoading && !error && tasks?.length === 0 && (
-        <div className="px-5 py-8 text-[13px] text-[#6b6b6b]">
-          No approved or completed activities are available yet.
+        <div className="px-5 py-8 text-sm text-muted">
+          No approved or completed activities yet.
         </div>
       )}
-      {!isLoading && !error && tasks?.length > 0 && <GanttChart tasks={tasks} />}
+      {!isLoading && !error && tasks?.length > 0 && (
+        <GanttChart tasks={tasks} complianceDeadline={cycle.complianceDeadline} />
+      )}
     </section>
   )
 }
@@ -187,12 +203,12 @@ function DashboardCycleDetails({ cycle, canAct, canUploadAreaEvidence, canManage
   return (
     <section className="mb-6">
       <div className="flex items-center justify-between gap-4 mb-3">
-        <h2 className="text-[13px] font-medium text-[#8a8a8a] uppercase tracking-wider">
-          AACCUP Areas — {cycle.areaAssignments?.length || 0} total
+        <h2 className="text-sm font-medium text-muted">
+          AACCUP areas — {cycle.areaAssignments?.length || 0} total
         </h2>
         <Link
           to={`/cycles/${cycle.id}`}
-          className="text-[12px] font-medium text-[#76ff03] hover:text-white transition-colors"
+          className="text-xs font-medium text-accent hover:underline"
         >
           Open full cycle page
         </Link>
@@ -221,10 +237,10 @@ function DashboardCycleDetails({ cycle, canAct, canUploadAreaEvidence, canManage
 function PageHeader({ isProgramHead }) {
   return (
     <div>
-      <h1 className="text-xl font-semibold text-white" style={{ fontFamily: 'Poppins, sans-serif' }}>
-        {isProgramHead ? 'My Accreditation Cycle' : 'Accreditation Cycles'}
+      <h1 className="text-lg font-semibold text-ink">
+        {isProgramHead ? 'My accreditation cycle' : 'Accreditation cycles'}
       </h1>
-      <p className="text-[13px] text-[#8a8a8a] mt-1">
+      <p className="text-sm text-muted mt-1">
         {isProgramHead
           ? 'Your program accreditation cycle and compliance schedule.'
           : 'Active accreditation cycles and their compliance status.'}
@@ -233,25 +249,16 @@ function PageHeader({ isProgramHead }) {
   )
 }
 
-function LegendItem({ color, label }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="inline-block w-2 h-2 rounded-full flex-shrink-0" style={{ background: color }} />
-      <span className="text-[12px] text-[#8a8a8a]">{label}</span>
-    </div>
-  )
-}
-
 function EmptyState() {
   return (
-    <div className="border border-[#252525] border-dashed rounded-md px-6 py-16 text-center">
-      <div className="flex items-center justify-center w-10 h-10 bg-[#1e1e1e] rounded-md mx-auto mb-4">
-        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#8a8a8a" strokeWidth="1.5">
+    <div className="border border-dashed border-border rounded-md px-6 py-16 text-center">
+      <div className="flex items-center justify-center w-10 h-10 bg-surface rounded-md mx-auto mb-4">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5" className="text-muted">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
         </svg>
       </div>
-      <p className="text-[14px] font-medium text-[#d0d0d0] mb-1">No active cycles</p>
-      <p className="text-[13px] text-[#6b6b6b]">
+      <p className="text-sm font-medium text-ink mb-1">No active cycles</p>
+      <p className="text-sm text-muted">
         Accreditation cycles will appear here once they are launched by an administrator.
       </p>
     </div>
@@ -259,82 +266,62 @@ function EmptyState() {
 }
 
 function CycleCard({ cycle }) {
-  const urgencyColors = {
-    green: { border: '#76ff03', badge: 'bg-[#76ff03]/10 text-[#76ff03]' },
-    amber: { border: '#f59e0b', badge: 'bg-[#f59e0b]/10 text-[#f59e0b]' },
-    red:   { border: '#ef4444', badge: 'bg-[#ef4444]/10 text-[#ef4444]' },
-  }
-  const uc = urgencyColors[cycle.urgency] || urgencyColors.green
+  const urgencyClass = getUrgencyClass(cycle.daysRemaining)
+  const approvedCount = cycle.approvedAreaCount ?? 0
+  const totalCount = cycle.areaCount ?? 0
+  const pct = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0
+  const isExpired = cycle.status === 'expired'
 
   return (
     <Link
       to={`/cycles/${cycle.cycleId}`}
-      className="
-        group block bg-[#1a1a1a] border border-[#252525] rounded-md p-5
-        hover:border-[#3a3a3a] hover:bg-[#1e1e1e]
-        transition-all duration-150
-      "
-      style={{ borderLeft: `3px solid ${uc.border}` }}
+      className="group block bg-panel border border-border rounded-md p-5 hover:border-accent/40 hover:bg-surface transition-colors duration-150"
     >
-      {/* Header row */}
+      {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[15px] font-semibold text-white leading-none" style={{ fontFamily: 'Poppins, sans-serif' }}>
-            {cycle.programCode}
-          </span>
-          <span className="text-[10px] font-medium text-[#6b6b6b] bg-[#252525] px-1.5 py-0.5 rounded uppercase tracking-wide">
+        <div className="min-w-0">
+          <span className="text-sm font-semibold text-ink leading-none">{cycle.programCode}</span>
+          <span className="ml-2 text-xs text-muted bg-surface px-1.5 py-0.5 rounded uppercase tracking-wide border border-border">
             {cycle.collegeCode}
           </span>
         </div>
-        <span className={`flex-shrink-0 text-[11px] font-medium px-2 py-0.5 rounded ${uc.badge}`}>
-          {getUrgencyLabel(cycle.daysRemaining)}
-        </span>
       </div>
 
       {/* Program name */}
-      <p className="text-[12px] text-[#8a8a8a] mb-4 leading-snug line-clamp-2">
-        {cycle.programName}
-      </p>
+      <p className="text-xs text-muted mb-4 leading-snug line-clamp-2">{cycle.programName}</p>
 
-      {/* Meta */}
-      <div className="space-y-1 border-t border-[#252525] pt-3">
-        <div className="flex justify-between items-center">
-          <span className="text-[11px] text-[#6b6b6b]">Academic Year</span>
-          <span className="text-[12px] text-[#c0c0c0] font-medium">AY {cycle.academicYear}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="text-[11px] text-[#6b6b6b]">Deadline</span>
-          <span className="text-[12px] text-[#c0c0c0] font-medium">{formatDate(cycle.deadline)}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="text-[11px] text-[#6b6b6b]">Status</span>
-          <StatusPill status={cycle.status} />
-        </div>
-      </div>
-
-      {cycle.isOverdueForRenewal && (
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[#f59e0b]">
-          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-          </svg>
-          Overdue for renewal
+      {/* Area completion */}
+      {totalCount > 0 && (
+        <div className="mb-4">
+          <div className="flex justify-between items-center mb-1">
+            <span className="text-xs text-muted">Areas approved</span>
+            <span className="text-xs font-medium text-ink">{approvedCount} of {totalCount}</span>
+          </div>
+          <div className="w-full h-1.5 bg-border rounded-md overflow-hidden">
+            <div
+              className="h-full bg-ok rounded-md transition-all"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
         </div>
       )}
+
+      {/* Meta */}
+      <div className="space-y-1 border-t border-border pt-3">
+        <div className="flex justify-between items-center">
+          <span className="text-xs text-muted">Academic year</span>
+          <span className="text-xs font-medium text-ink">AY {cycle.academicYear}</span>
+        </div>
+        <div className="flex justify-between items-center">
+          <span className="text-xs text-muted">Compliance deadline</span>
+          <span className={`text-xs font-medium ${urgencyClass}`}>{formatDate(cycle.deadline)}</span>
+        </div>
+        {isExpired && (
+          <div className="mt-2 rounded-md bg-danger-soft px-3 py-1.5">
+            <span className="text-xs text-danger-text font-medium">Expired</span>
+          </div>
+        )}
+      </div>
     </Link>
-  )
-}
-
-function StatusPill({ status }) {
-  const styles = {
-    active:    'bg-[#76ff03]/10 text-[#76ff03]',
-    completed: 'bg-[#3b82f6]/10 text-[#60a5fa]',
-    default:   'bg-[#252525] text-[#8a8a8a]',
-  }
-  const cls = styles[status] || styles.default
-
-  return (
-    <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded uppercase tracking-wide ${cls}`}>
-      {status}
-    </span>
   )
 }
