@@ -78,7 +78,7 @@ export default function EvidenceUploadPage() {
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors mb-5"
+        className="flex items-center gap-1.5 text-xs text-muted-text hover:text-ink transition-colors mb-5"
       >
         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
@@ -88,7 +88,7 @@ export default function EvidenceUploadPage() {
 
       <div className="mb-6">
         <h1 className="text-lg font-semibold text-ink">Upload evidence</h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-muted-text mt-1">
           {areaAssignmentId
             ? `Area assignment #${areaAssignmentId}`
             : `Compliance activity #${activityId}`}
@@ -103,7 +103,7 @@ export default function EvidenceUploadPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
               </svg>
             </div>
-            <p className="text-sm text-muted">You do not have permission to upload evidence.</p>
+            <p className="text-sm text-muted-text">You do not have permission to upload evidence.</p>
           </div>
         ) : (
           <>
@@ -115,7 +115,7 @@ export default function EvidenceUploadPage() {
                 </svg>
                 <div>
                   <p className="text-sm font-medium text-ok">Evidence uploaded</p>
-                  <p className="text-xs text-muted mt-0.5">
+                  <p className="text-xs text-muted-text mt-0.5">
                     <span className="font-medium text-ink">{successDetail.name}</span>
                     {successDetail.uploadedAt && (
                       <> uploaded at {formatDateTime(successDetail.uploadedAt)}</>
@@ -171,7 +171,7 @@ export default function EvidenceUploadPage() {
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-medium text-ink truncate max-w-xs">{file.name}</p>
-                      <p className="text-xs text-muted">{formatFileSize(file.size)}</p>
+                      <p className="text-xs text-muted-text">{formatFileSize(file.size)}</p>
                     </div>
                   </div>
                 ) : (
@@ -181,10 +181,10 @@ export default function EvidenceUploadPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                       </svg>
                     </div>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-text">
                       Drop a file here, or <span className="text-accent">click to browse</span>
                     </p>
-                    <p className="text-xs text-muted mt-1">
+                    <p className="text-xs text-muted-text mt-1">
                       PDF, DOCX, XLSX, PPTX, JPG, PNG &mdash; max 20 MB
                     </p>
                   </>
@@ -194,7 +194,7 @@ export default function EvidenceUploadPage() {
               {/* Display name */}
               <div>
                 <label htmlFor="display-name" className="block text-xs font-medium text-ink mb-1.5">
-                  Display name <span className="text-muted font-normal">(optional)</span>
+                  Display name <span className="text-muted-text font-normal">(optional)</span>
                 </label>
                 <input
                   id="display-name"
@@ -202,7 +202,7 @@ export default function EvidenceUploadPage() {
                   value={originalName}
                   onChange={e => setOriginalName(e.target.value)}
                   placeholder="e.g. Faculty_Manual_2024.pdf"
-                  className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
+                  className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
                 />
               </div>
 
@@ -210,7 +210,7 @@ export default function EvidenceUploadPage() {
                 <button
                   type="button"
                   onClick={() => navigate(-1)}
-                  className="text-sm font-medium text-muted hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
+                  className="text-sm font-medium text-muted-text hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
                 >
                   Cancel
                 </button>

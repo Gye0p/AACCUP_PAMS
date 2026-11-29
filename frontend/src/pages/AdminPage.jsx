@@ -104,7 +104,7 @@ export default function AdminPage() {
     <Layout>
       <div className="mb-6">
         <h1 className="text-lg font-semibold text-ink">Administration</h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-muted-text mt-1">
           Manage accreditation cycles, programs, and system configuration.
         </p>
       </div>
@@ -154,7 +154,7 @@ export default function AdminPage() {
               </FormField>
 
               <FormField label="Accreditation level">
-                <div className="form-input text-muted">
+                <div className="form-input text-muted-text">
                   {accreditationLevel || 'Select a program first'}
                 </div>
               </FormField>
@@ -182,7 +182,7 @@ export default function AdminPage() {
                     <div>
                       <label className="block text-xs font-medium text-ink mb-2">
                         Select 2 optional areas
-                        <span className="text-muted ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
+                        <span className="text-muted-text ml-2 font-normal">{form.optionalAreaIds.length}/2 selected</span>
                       </label>
                       <div className="space-y-1.5 max-h-56 overflow-y-auto">
                         {optionalAreas.map(area => (
@@ -262,7 +262,7 @@ export default function AdminPage() {
               </div>
             ) : cycles?.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <p className="text-sm text-muted">No cycles created yet.</p>
+                <p className="text-sm text-muted-text">No cycles created yet.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -279,12 +279,12 @@ export default function AdminPage() {
                   <tbody className="divide-y divide-border">
                     {cycles?.map(c => (
                       <tr key={c.id} className="hover:bg-surface transition-colors duration-100">
-                        <Td className="text-muted font-mono text-xs">{c.id}</Td>
+                        <Td className="text-muted-text font-mono text-xs">{c.id}</Td>
                         <Td className="font-medium text-ink">{c.program?.code}</Td>
-                        <Td className="text-muted">{c.academicYear}</Td>
-                        <Td className="text-muted">{formatDate(c.complianceDeadline)}</Td>
+                        <Td className="text-muted-text">{c.academicYear}</Td>
+                        <Td className="text-muted-text">{formatDate(c.complianceDeadline)}</Td>
                         <Td>
-                          <span className={`text-xs ${STATE_TEXT_CLASSES[c.status] || 'text-muted'}`}>
+                          <span className={`text-xs ${STATE_TEXT_CLASSES[c.status] || 'text-muted-text'}`}>
                             {c.status}
                           </span>
                         </Td>
@@ -370,7 +370,7 @@ function InternalAccreditorAssignmentPanel() {
   return (
     <div className="bg-panel border border-border rounded-md p-5 mt-6">
       <h2 className="text-sm font-semibold text-ink mb-1">Assign internal accreditor</h2>
-      <p className="text-xs text-muted mb-4">
+      <p className="text-xs text-muted-text mb-4">
         Assign an IA to a specific accreditation area in a program.
       </p>
 
@@ -431,7 +431,7 @@ function InternalAccreditorAssignmentPanel() {
       {!isLoading && assignments.length > 0 && (
         <div className="mt-4 space-y-2">
           {assignments.map(a => (
-            <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted">
+            <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-muted-text">
               <span>
                 {a.internalAccreditor?.email} &mdash; {a.program?.code || a.program?.name}
                 {a.areaAssignment?.area ? ` — ${areaLabel(a.areaAssignment)}` : ''}
@@ -452,7 +452,7 @@ function InternalAccreditorAssignmentPanel() {
       {/* Password reset */}
       <div className="mt-6 border-t border-border pt-5">
         <h3 className="text-sm font-semibold text-ink mb-1">Reset user password</h3>
-        <p className="text-xs text-muted mb-3">
+        <p className="text-xs text-muted-text mb-3">
           Set a new password directly for an authorized user.
         </p>
         {resetMessage && <p className="text-xs text-ok mb-3">{resetMessage}</p>}
@@ -504,7 +504,7 @@ function FormField({ label, required, children }) {
 
 function Th({ children }) {
   return (
-    <th className="px-4 py-3 text-left text-xs font-medium text-muted whitespace-nowrap">
+    <th className="px-4 py-3 text-left text-xs font-medium text-muted-text whitespace-nowrap">
       {children}
     </th>
   )

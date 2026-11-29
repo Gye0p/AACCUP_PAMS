@@ -1,7 +1,7 @@
 export function getUrgencyClass(daysRemaining) {
   if (daysRemaining < 8) return 'text-danger-text font-medium'
   if (daysRemaining <= 30) return 'text-warn-text'
-  return 'text-muted'
+  return 'text-muted-text'
 }
 
 export function getUrgencyLabel(daysRemaining) {
@@ -120,7 +120,7 @@ export const STATE_LABELS = {
 }
 
 export const STATE_TEXT_CLASSES = {
-  draft: 'text-muted',
+  draft: 'text-muted-text',
   submitted: 'text-accent',
   under_review: 'text-warn-text',
   needs_revision: 'text-danger-text font-medium',

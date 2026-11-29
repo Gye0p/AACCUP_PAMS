@@ -67,7 +67,7 @@ export default function Layout({ children }) {
             <div className="text-sm font-semibold text-ink leading-tight">
               AACCUP PAMS
             </div>
-            <div className="text-xs text-muted uppercase tracking-wider">
+            <div className="text-xs text-muted-text uppercase tracking-wider">
               Quality Assurance
             </div>
           </div>
@@ -112,12 +112,12 @@ export default function Layout({ children }) {
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-medium text-ink truncate">{displayName}</div>
-                <div className="text-xs text-muted uppercase tracking-wider">{roleLabel}</div>
+                <div className="text-xs text-muted-text uppercase tracking-wider">{roleLabel}</div>
               </div>
             </div>
             <button
               onClick={handleLogout}
-              className="mt-3 w-full border-t border-border px-2 pt-3 text-left text-xs text-muted hover:text-accent transition-colors duration-150 flex items-center gap-2"
+              className="mt-3 w-full border-t border-border px-2 pt-3 text-left text-xs text-muted-text hover:text-accent transition-colors duration-150 flex items-center gap-2"
             >
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75" className="flex-shrink-0">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
@@ -148,7 +148,7 @@ export default function Layout({ children }) {
           <div className="flex items-center gap-2">
             <NotificationBell />
             <div className="hidden sm:flex h-7 items-center border-l border-border pl-3">
-              <div className="max-w-44 truncate text-xs text-muted">{user?.email}</div>
+              <div className="max-w-44 truncate text-xs text-muted-text">{user?.email}</div>
             </div>
           </div>
         </header>
@@ -172,7 +172,7 @@ function NavItem({ to, label, active, icon }) {
         transition-colors duration-150
         ${active
           ? 'bg-surface text-accent'
-          : 'text-muted hover:text-ink hover:bg-surface'
+          : 'text-muted-text hover:text-ink hover:bg-surface'
         }
       `}
     >

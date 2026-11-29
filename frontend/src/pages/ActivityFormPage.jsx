@@ -104,7 +104,7 @@ export default function ActivityFormPage() {
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors mb-5"
+        className="flex items-center gap-1.5 text-xs text-muted-text hover:text-ink transition-colors mb-5"
       >
         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
@@ -116,7 +116,7 @@ export default function ActivityFormPage() {
         <h1 className="text-lg font-semibold text-ink">
           {editId ? 'Edit activity' : 'New compliance activity'}
         </h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-muted-text mt-1">
           {editId
             ? 'Update the activity details below.'
             : 'Fill in the details for this compliance activity.'}
@@ -129,7 +129,7 @@ export default function ActivityFormPage() {
           <div className="bg-surface border border-border rounded-md px-4 py-3 mb-5">
             <div className="flex items-center gap-3 flex-wrap">
               <span className="text-xs font-semibold text-accent">{getAreaLabel(aa.area)}</span>
-              <span className="text-muted">&mdash;</span>
+              <span className="text-muted-text">&mdash;</span>
               <span className="text-sm text-ink">{aa.area?.name}</span>
               {deadlineDisplay && (
                 <span className={`ml-auto text-xs ${deadlineUrgencyClass}`}>
@@ -162,7 +162,7 @@ export default function ActivityFormPage() {
               required
               maxLength={300}
               placeholder="Activity title"
-              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
+              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
             />
           </div>
 
@@ -176,7 +176,7 @@ export default function ActivityFormPage() {
               onChange={e => dispatchForm({ type: 'patch', patch: { description: e.target.value } })}
               placeholder="Optional description or notes"
               rows={3}
-              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition resize-y"
+              className="w-full border border-border bg-surface rounded-md px-3 py-2 text-sm text-ink placeholder:text-muted-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition resize-y"
             />
           </div>
 
@@ -198,7 +198,7 @@ export default function ActivityFormPage() {
             <div>
               <label htmlFor="act-end" className="block text-xs font-medium text-ink mb-1.5">
                 End date <span className="text-danger-text">*</span>
-                {maxDate && <span className="text-muted font-normal ml-1">(max: {maxDate})</span>}
+                {maxDate && <span className="text-muted-text font-normal ml-1">(max: {maxDate})</span>}
               </label>
               <input
                 id="act-end"
@@ -217,7 +217,7 @@ export default function ActivityFormPage() {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="text-sm font-medium text-muted hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
+              className="text-sm font-medium text-muted-text hover:text-ink border border-border bg-panel hover:bg-surface px-4 py-2 rounded-md transition-colors"
             >
               Cancel
             </button>

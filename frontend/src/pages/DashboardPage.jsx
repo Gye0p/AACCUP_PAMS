@@ -89,13 +89,13 @@ export default function DashboardPage() {
       <div className="flex items-center gap-6 mb-5">
         <div className="flex items-center gap-1.5">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-warn flex-shrink-0" />
-          <span className="text-xs text-muted">8–30 days</span>
+          <span className="text-xs text-muted-text">8–30 days</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger flex-shrink-0" />
-          <span className="text-xs text-muted">Under 8 days / overdue</span>
+          <span className="text-xs text-muted-text">Under 8 days / overdue</span>
         </div>
-        <span className="text-xs text-muted">30+ days: no indicator</span>
+        <span className="text-xs text-muted-text">30+ days: no indicator</span>
       </div>
 
       {cycles.length === 0 ? (
@@ -140,14 +140,14 @@ function CycleSummaryBanner({ cycle }) {
     <section className="mb-4 bg-surface border border-border rounded-md px-5 py-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-xs font-medium text-muted uppercase tracking-wider">Current cycle</p>
+          <p className="text-xs font-medium text-muted-text uppercase tracking-wider">Current cycle</p>
           <p className="text-base font-semibold text-ink mt-1">
             {cycle.programCode} — AY {cycle.academicYear}
           </p>
-          <p className="text-sm text-muted mt-0.5">{cycle.programName}</p>
+          <p className="text-sm text-muted-text mt-0.5">{cycle.programName}</p>
         </div>
         <div>
-          <p className="text-xs text-muted">Compliance deadline</p>
+          <p className="text-xs text-muted-text">Compliance deadline</p>
           <p className="text-sm font-medium text-ink mt-0.5">{formatDate(cycle.deadline)}</p>
           <p className={`text-xs mt-0.5 ${urgencyClass}`}>
             {formatDeadlineSummary(cycle.daysRemaining, cycle.status)}
@@ -164,7 +164,7 @@ function DashboardSchedule({ cycle, tasks, isLoading, error }) {
       <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-border">
         <div>
           <h2 className="text-sm font-semibold text-ink">Compliance schedule</h2>
-          <p className="text-xs text-muted mt-0.5">
+          <p className="text-xs text-muted-text mt-0.5">
             {cycle.programCode} &middot; Approved and completed activities
           </p>
         </div>
@@ -186,7 +186,7 @@ function DashboardSchedule({ cycle, tasks, isLoading, error }) {
         </div>
       )}
       {!isLoading && !error && tasks?.length === 0 && (
-        <div className="px-5 py-8 text-sm text-muted">
+        <div className="px-5 py-8 text-sm text-muted-text">
           No approved or completed activities yet.
         </div>
       )}
@@ -203,7 +203,7 @@ function DashboardCycleDetails({ cycle, canAct, canUploadAreaEvidence, canManage
   return (
     <section className="mb-6">
       <div className="flex items-center justify-between gap-4 mb-3">
-        <h2 className="text-sm font-medium text-muted">
+        <h2 className="text-sm font-medium text-muted-text">
           AACCUP areas — {cycle.areaAssignments?.length || 0} total
         </h2>
         <Link
@@ -240,7 +240,7 @@ function PageHeader({ isProgramHead }) {
       <h1 className="text-lg font-semibold text-ink">
         {isProgramHead ? 'My accreditation cycle' : 'Accreditation cycles'}
       </h1>
-      <p className="text-sm text-muted mt-1">
+      <p className="text-sm text-muted-text mt-1">
         {isProgramHead
           ? 'Your program accreditation cycle and compliance schedule.'
           : 'Active accreditation cycles and their compliance status.'}
@@ -258,7 +258,7 @@ function EmptyState() {
         </svg>
       </div>
       <p className="text-sm font-medium text-ink mb-1">No active cycles</p>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-text">
         Accreditation cycles will appear here once they are launched by an administrator.
       </p>
     </div>
@@ -281,20 +281,20 @@ function CycleCard({ cycle }) {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
           <span className="text-sm font-semibold text-ink leading-none">{cycle.programCode}</span>
-          <span className="ml-2 text-xs text-muted bg-surface px-1.5 py-0.5 rounded uppercase tracking-wide border border-border">
+          <span className="ml-2 text-xs text-muted-text bg-surface px-1.5 py-0.5 rounded uppercase tracking-wide border border-border">
             {cycle.collegeCode}
           </span>
         </div>
       </div>
 
       {/* Program name */}
-      <p className="text-xs text-muted mb-4 leading-snug line-clamp-2">{cycle.programName}</p>
+      <p className="text-xs text-muted-text mb-4 leading-snug line-clamp-2">{cycle.programName}</p>
 
       {/* Area completion */}
       {totalCount > 0 && (
         <div className="mb-4">
           <div className="flex justify-between items-center mb-1">
-            <span className="text-xs text-muted">Areas approved</span>
+            <span className="text-xs text-muted-text">Areas approved</span>
             <span className="text-xs font-medium text-ink">{approvedCount} of {totalCount}</span>
           </div>
           <div className="w-full h-1.5 bg-border rounded-md overflow-hidden">
@@ -309,11 +309,11 @@ function CycleCard({ cycle }) {
       {/* Meta */}
       <div className="space-y-1 border-t border-border pt-3">
         <div className="flex justify-between items-center">
-          <span className="text-xs text-muted">Academic year</span>
+          <span className="text-xs text-muted-text">Academic year</span>
           <span className="text-xs font-medium text-ink">AY {cycle.academicYear}</span>
         </div>
         <div className="flex justify-between items-center">
-          <span className="text-xs text-muted">Compliance deadline</span>
+          <span className="text-xs text-muted-text">Compliance deadline</span>
           <span className={`text-xs font-medium ${urgencyClass}`}>{formatDate(cycle.deadline)}</span>
         </div>
         {isExpired && (

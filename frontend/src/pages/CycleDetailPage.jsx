@@ -12,6 +12,7 @@ export default function CycleDetailPage() {
   const [openArea, setOpenArea] = useState(null)
   const [reportLoading, setReportLoading] = useState(false)
   const [reportError, setReportError] = useState('')
+  const [reportSuccess, setReportSuccess] = useState(null) // { filename, at }
 
   const { data: cycle, isLoading } = useQuery({
     queryKey: ['cycle', id],
@@ -37,8 +38,10 @@ export default function CycleDetailPage() {
   const handleReportDownload = async () => {
     setReportLoading(true)
     setReportError('')
+    setReportSuccess(null)
     try {
-      await downloadReport(id)
+      const filename = await downloadReport(id)
+      setReportSuccess({ filename, at: new Date() })
     } catch (error) {
       setReportError(error.response?.data?.detail || 'The report could not be generated.')
     } finally {
@@ -53,7 +56,7 @@ export default function CycleDetailPage() {
   return (
     <Layout>
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-muted mb-5">
+      <nav className="flex items-center gap-2 text-xs text-muted-text mb-5">
         <Link to="/dashboard" className="hover:text-ink transition-colors">Dashboard</Link>
         <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6"/>
@@ -65,7 +68,7 @@ export default function CycleDetailPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
         <div>
           <h1 className="text-lg font-semibold text-ink leading-tight">{program?.name}</h1>
-          <div className="flex items-center gap-3 mt-2 flex-wrap text-xs text-muted">
+          <div className="flex items-center gap-3 mt-2 flex-wrap text-xs text-muted-text">
             <span>AY {cycle?.academicYear}</span>
             <span>&middot;</span>
             <span>
@@ -86,7 +89,7 @@ export default function CycleDetailPage() {
           {/* Area completion summary */}
           {totalCount > 0 && (
             <div className="mt-3 flex items-center gap-3">
-              <span className="text-xs text-muted">{approvedCount} of {totalCount} areas approved</span>
+              <span className="text-xs text-muted-text">{approvedCount} of {totalCount} areas approved</span>
               <div className="w-32 h-1.5 bg-border rounded-md overflow-hidden">
                 <div className="h-full bg-ok rounded-md" style={{ width: `${pct}%` }} />
               </div>
@@ -99,14 +102,14 @@ export default function CycleDetailPage() {
             type="button"
             onClick={handleReportDownload}
             disabled={reportLoading}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink border border-border hover:border-ink/30 bg-panel px-3 py-2 rounded-md transition-all duration-150 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-text hover:text-ink border border-border hover:border-ink/30 bg-panel px-3 py-2 rounded-md transition-all duration-150 disabled:opacity-50"
           >
             {reportLoading ? 'Generating…' : 'Generate report'}
           </button>
           {(isAdmin() || isProgramHead()) && (
             <Link
               to={`/cycles/${id}/gantt`}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink border border-border hover:border-ink/30 bg-panel px-3 py-2 rounded-md transition-all duration-150"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-text hover:text-ink border border-border hover:border-ink/30 bg-panel px-3 py-2 rounded-md transition-all duration-150"
             >
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -123,9 +126,23 @@ export default function CycleDetailPage() {
         </div>
       )}
 
+      {reportSuccess && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-md border border-ok/20 bg-ok/5 px-4 py-3">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-ok">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          <div>
+            <p className="text-sm text-ok font-medium">Report saved</p>
+            <p className="text-xs text-muted-text mt-0.5">
+              {reportSuccess.filename}, downloaded at {reportSuccess.at.toLocaleTimeString()}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* AACCUP Areas */}
       <div className="mb-3">
-        <h2 className="text-sm font-medium text-muted">
+        <h2 className="text-sm font-medium text-muted-text">
           AACCUP areas — {cycle?.areaAssignments?.length || 0} total
         </h2>
       </div>
@@ -224,7 +241,7 @@ export function AreaAccordionItem({
 
   // IA status indicator — no filled pill, just text color
   const iaStatusText = {
-    pending: { label: 'Pending', cls: 'text-muted' },
+    pending: { label: 'Pending', cls: 'text-muted-text' },
     approved: { label: 'Approved', cls: 'text-ok' },
     needs_revision: { label: 'Needs revision', cls: 'text-danger-text' },
   }
@@ -242,12 +259,12 @@ export function AreaAccordionItem({
           <span className="flex-shrink-0 text-xs font-semibold text-accent min-w-16">{areaLabel}</span>
           <span className="text-sm text-ink truncate">{areaName}</span>
           {cycle?.accreditationLevel === 'Level III' && (
-            <span className="flex-shrink-0 text-xs text-muted">
+            <span className="flex-shrink-0 text-xs text-muted-text">
               {isMandatory ? 'Mandatory' : 'Optional'}
             </span>
           )}
           {activityCount > 0 && (
-            <span className="flex-shrink-0 text-xs text-muted bg-surface px-1.5 py-0.5 rounded border border-border">
+            <span className="flex-shrink-0 text-xs text-muted-text bg-surface px-1.5 py-0.5 rounded border border-border">
               {approvedActivities}/{activityCount}
             </span>
           )}
@@ -293,7 +310,7 @@ export function AreaAccordionItem({
           {/* SAR Recommendations */}
           <div className="mb-4 border border-border rounded-md bg-surface">
             <div className="px-3 py-2.5 border-b border-border flex items-center justify-between gap-3">
-              <h3 className="text-xs font-medium text-muted uppercase tracking-wide">SAR recommendations</h3>
+              <h3 className="text-xs font-medium text-muted-text uppercase tracking-wide">SAR recommendations</h3>
               {canManageSarRecommendations && (
                 <button
                   type="button"
@@ -349,20 +366,20 @@ export function AreaAccordionItem({
               </form>
             )}
             {sarLoading ? (
-              <p className="px-3 py-3 text-xs text-muted">Loading recommendations…</p>
+              <p className="px-3 py-3 text-xs text-muted-text">Loading recommendations…</p>
             ) : sarRecommendations.length === 0 ? (
-              <p className="px-3 py-3 text-xs text-muted">No SAR recommendations recorded for this area.</p>
+              <p className="px-3 py-3 text-xs text-muted-text">No SAR recommendations recorded for this area.</p>
             ) : (
               <div className="divide-y divide-border">
                 {sarRecommendations.map((rec) => (
                   <div key={rec.id} className="px-3 py-3">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs font-medium text-ink">{rec.type}</span>
-                      <span className="text-xs text-muted">{rec.priority} priority</span>
+                      <span className="text-xs text-muted-text">{rec.priority} priority</span>
                     </div>
                     <p className="text-xs text-ink leading-relaxed">{rec.recommendationText}</p>
                     {rec.remarks && (
-                      <p className="mt-1 text-xs text-muted">Remarks: {rec.remarks}</p>
+                      <p className="mt-1 text-xs text-muted-text">Remarks: {rec.remarks}</p>
                     )}
                   </div>
                 ))}
@@ -396,7 +413,7 @@ export function AreaAccordionItem({
             )}
             <Link
               to={`/ia-review/${aa.id}`}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink border border-border bg-panel hover:bg-surface px-3 py-1.5 rounded-md transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-text hover:text-ink border border-border bg-panel hover:bg-surface px-3 py-1.5 rounded-md transition-colors"
             >
               IA review
             </Link>
@@ -414,12 +431,12 @@ export function AreaAccordionItem({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="px-3 py-2.5 text-left font-medium text-muted">Activity</th>
-                    <th className="px-3 py-2.5 text-left font-medium text-muted hidden sm:table-cell">Start</th>
-                    <th className="px-3 py-2.5 text-left font-medium text-muted hidden sm:table-cell">End</th>
-                    <th className="px-3 py-2.5 text-left font-medium text-muted">State</th>
-                    <th className="px-3 py-2.5 text-left font-medium text-muted">Evidence</th>
-                    {canEditActivity && <th className="px-3 py-2.5 text-right font-medium text-muted">Actions</th>}
+                    <th className="px-3 py-2.5 text-left font-medium text-muted-text">Activity</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-muted-text hidden sm:table-cell">Start</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-muted-text hidden sm:table-cell">End</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-muted-text">State</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-muted-text">Evidence</th>
+                    {canEditActivity && <th className="px-3 py-2.5 text-right font-medium text-muted-text">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -437,21 +454,21 @@ export function AreaAccordionItem({
                           <span className="text-ink line-clamp-1">{act.title}</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-muted hidden sm:table-cell whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-muted-text hidden sm:table-cell whitespace-nowrap">
                         {formatDate(act.startDate)}
                       </td>
-                      <td className="px-3 py-2.5 text-muted hidden sm:table-cell whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-muted-text hidden sm:table-cell whitespace-nowrap">
                         {formatDate(act.endDate)}
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className={`text-xs ${STATE_TEXT_CLASSES[act.state] || 'text-muted'}`}>
+                        <span className={`text-xs ${STATE_TEXT_CLASSES[act.state] || 'text-muted-text'}`}>
                           {STATE_LABELS[act.state] || act.state}
                         </span>
                       </td>
                       <td className="px-3 py-2.5">
                         <Link
                           to={`/evidence/activity/${act.id}`}
-                          className="text-xs text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
+                          className="text-xs text-muted-text hover:text-accent transition-colors inline-flex items-center gap-1"
                         >
                           <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
@@ -485,7 +502,7 @@ export function AreaAccordionItem({
             </div>
           ) : (
             <div className="border border-dashed border-border rounded-md px-4 py-6 text-center">
-              <p className="text-xs text-muted">No activities yet. Use &ldquo;New activity&rdquo; to add one.</p>
+              <p className="text-xs text-muted-text">No activities yet. Use &ldquo;New activity&rdquo; to add one.</p>
             </div>
           )}
         </div>

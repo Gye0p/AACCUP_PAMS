@@ -67,13 +67,13 @@ export default function LoginPage() {
             <img src="/quamc-logo.png" alt="NORSU QUAMC" className="h-12 w-12 object-contain" />
             <div>
               <p className="text-sm font-semibold text-ink">AACCUP PAMS</p>
-              <p className="text-xs text-muted">NORSU QUAMC</p>
+              <p className="text-xs text-muted-text">NORSU QUAMC</p>
             </div>
           </div>
 
           <div className="mb-8">
             <h2 className="text-lg font-semibold text-ink">Sign in to PAMS</h2>
-            <p className="mt-1 text-sm text-muted">Enter your institutional account details.</p>
+            <p className="mt-1 text-sm text-muted-text">Enter your institutional account details.</p>
           </div>
 
           {error && (
@@ -99,7 +99,7 @@ export default function LoginPage() {
                 required
                 autoComplete="email"
                 autoFocus
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted-text focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
                 placeholder="you@norsu.edu.ph"
               />
             </div>
@@ -116,7 +116,7 @@ export default function LoginPage() {
                   onChange={e => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink outline-none placeholder:text-muted-text focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
                   placeholder="Enter your password"
                 />
                 <button
@@ -157,7 +157,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-8 border-t border-border pt-5 text-center">
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-text">
               Authorized users only &middot; {new Date().getFullYear()}
             </p>
           </div>

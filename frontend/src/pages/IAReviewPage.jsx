@@ -58,12 +58,21 @@ export default function IAReviewPage() {
   ) || []
   const areaLabel = getAreaLabel(aa?.area)
 
+  // Per-area completion bar: approved + completed out of total
+  const allActivities = aa?.complianceActivities || []
+  const doneActivities = allActivities.filter(a =>
+    a.state === 'approved' || a.state === 'completed'
+  )
+  const activityTotal = allActivities.length
+  const activityDone  = doneActivities.length
+  const activityPct   = activityTotal > 0 ? Math.round((activityDone / activityTotal) * 100) : 0
+
   return (
     <Layout>
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors mb-5"
+        className="flex items-center gap-1.5 text-xs text-muted-text hover:text-ink transition-colors mb-5"
       >
         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
@@ -74,10 +83,26 @@ export default function IAReviewPage() {
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs font-semibold text-accent">{areaLabel}</span>
-          <span className="text-muted">&mdash;</span>
-          <span className="text-xs text-muted">IA review</span>
+          <span className="text-muted-text">&mdash;</span>
+          <span className="text-xs text-muted-text">IA review</span>
         </div>
         <h1 className="text-lg font-semibold text-ink">{aa?.area?.name}</h1>
+
+        {/* Per-area activity completion bar */}
+        {activityTotal > 0 && (
+          <div className="mt-3 flex items-center gap-3">
+            <span className="text-xs text-muted-text whitespace-nowrap">
+              {activityDone} of {activityTotal} activities approved or completed
+            </span>
+            <div className="flex-1 max-w-xs h-1.5 bg-border rounded-md overflow-hidden">
+              <div
+                className="h-full bg-ok rounded-md transition-all"
+                style={{ width: `${activityPct}%` }}
+              />
+            </div>
+            <span className="text-xs text-muted-text">{activityPct}%</span>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -87,7 +112,7 @@ export default function IAReviewPage() {
             <div className="px-5 py-4 border-b border-border flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink">Activities pending review</h2>
               {pendingActivities.length > 0 && (
-                <span className="text-xs text-muted bg-surface px-2 py-0.5 rounded border border-border">
+                <span className="text-xs text-muted-text bg-surface px-2 py-0.5 rounded border border-border">
                   {pendingActivities.length}
                 </span>
               )}
@@ -100,7 +125,7 @@ export default function IAReviewPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
                   </svg>
                 </div>
-                <p className="text-sm text-muted">No activities pending review for this area.</p>
+                <p className="text-sm text-muted-text">No activities pending review for this area.</p>
               </div>
             ) : (
               <div className="divide-y divide-border">
@@ -186,17 +211,17 @@ function ActivityReviewCard({ activity: act, canReview, onTransition, isPending 
       <div className="flex items-start justify-between gap-3 flex-wrap mb-1">
         <div>
           <span className="text-sm font-medium text-ink">{act.title}</span>
-          <span className={`inline-block text-xs ml-2 ${STATE_TEXT_CLASSES[act.state] || 'text-muted'}`}>
+          <span className={`inline-block text-xs ml-2 ${STATE_TEXT_CLASSES[act.state] || 'text-muted-text'}`}>
             {STATE_LABELS[act.state]}
           </span>
         </div>
-        <span className="text-xs text-muted whitespace-nowrap">
+        <span className="text-xs text-muted-text whitespace-nowrap">
           {formatDate(act.startDate)} &mdash; {formatDate(act.endDate)}
         </span>
       </div>
 
       {act.description && (
-        <p className="text-xs text-muted mt-1 mb-3 leading-relaxed">{act.description}</p>
+        <p className="text-xs text-muted-text mt-1 mb-3 leading-relaxed">{act.description}</p>
       )}
 
       {canReview && (

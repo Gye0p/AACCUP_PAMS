@@ -36,18 +36,21 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
       },
       popup: (ctx) => {
         const t = ctx.task || {}
+        const taskState = t.isOverdue
+          ? 'Overdue'
+          : (STATE_LABELS[t.status || t._state] || t.status || t._state || '')
         ctx.set_title(escapeHtml(t.name || ''))
         ctx.set_subtitle(
           `${escapeHtml(t.areaLabel || '')}` +
           (t.personResponsible ? ` &middot; ${escapeHtml(t.personResponsible)}` : '')
         )
         ctx.set_details(
-          `<div style="color:var(--color-muted);line-height:1.6">` +
+          `<div style="color:var(--color-muted-text);line-height:1.6">` +
           (t.programName ? `<div>${escapeHtml(t.programName)}</div>` : '') +
           (t.collegeName ? `<div>${escapeHtml(t.collegeName)}</div>` : '') +
           `<div>${formatDate(t.start)} – ${formatDate(t.end)}</div>` +
           (t.evidenceCount != null ? `<div>Evidence files: ${t.evidenceCount}</div>` : '') +
-          `<div style="margin-top:3px;color:inherit">${escapeHtml(STATE_LABELS[t._state] || '')}</div>` +
+          `<div style="margin-top:3px;color:inherit">${escapeHtml(taskState)}</div>` +
           `</div>`
         )
       },
@@ -79,7 +82,7 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
             className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
               activeMode === m
                 ? 'bg-accent text-panel font-medium'
-                : 'text-muted hover:text-ink hover:bg-surface'
+                : 'text-muted-text hover:text-ink hover:bg-surface'
             }`}
           >
             {m}
@@ -94,28 +97,28 @@ export default function GanttChart({ tasks = [], complianceDeadline = null, view
       {tasks.length > 0 && (
         <div className="border-t border-border px-4 py-3">
           <details>
-            <summary className="text-xs text-muted cursor-pointer hover:text-ink transition-colors">
+            <summary className="text-xs text-muted-text cursor-pointer hover:text-ink transition-colors">
               View as table
             </summary>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="pb-2 text-left font-medium text-muted pr-4">Area</th>
-                    <th className="pb-2 text-left font-medium text-muted pr-4">Activity</th>
-                    <th className="pb-2 text-left font-medium text-muted pr-4">Start</th>
-                    <th className="pb-2 text-left font-medium text-muted pr-4">End</th>
-                    <th className="pb-2 text-left font-medium text-muted">State</th>
+                    <th className="pb-2 text-left font-medium text-muted-text pr-4">Area</th>
+                    <th className="pb-2 text-left font-medium text-muted-text pr-4">Activity</th>
+                    <th className="pb-2 text-left font-medium text-muted-text pr-4">Start</th>
+                    <th className="pb-2 text-left font-medium text-muted-text pr-4">End</th>
+                    <th className="pb-2 text-left font-medium text-muted-text">State</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {tasks.map(t => (
                     <tr key={t.id} className="hover:bg-surface transition-colors">
-                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{t.areaLabel || '—'}</td>
+                      <td className="py-2 pr-4 text-muted-text whitespace-nowrap">{t.areaLabel || '—'}</td>
                       <td className="py-2 pr-4 text-ink">{t.name}</td>
-                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{formatDate(t.start)}</td>
-                      <td className="py-2 pr-4 text-muted whitespace-nowrap">{formatDate(t.end)}</td>
-                      <td className="py-2 text-muted">{STATE_LABELS[t._state] || t._state || '—'}</td>
+                      <td className="py-2 pr-4 text-muted-text whitespace-nowrap">{formatDate(t.start)}</td>
+                      <td className="py-2 pr-4 text-muted-text whitespace-nowrap">{formatDate(t.end)}</td>
+                      <td className="py-2 text-muted-text">{t.isOverdue ? 'Overdue' : (STATE_LABELS[t.status || t._state] || t.status || t._state || '—')}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -94,7 +94,7 @@ export default function NotificationBell() {
           </div>
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-muted">
+              <div className="px-4 py-8 text-center text-xs text-muted-text">
                 No notifications
               </div>
             ) : (
@@ -111,7 +111,7 @@ export default function NotificationBell() {
                   )}
                   <div className={!n.readAt ? '' : 'ml-4'}>
                     <p className="text-xs text-ink leading-snug">{n.message}</p>
-                    <p className="text-xs text-muted mt-0.5">{timeAgo(n.createdAt)}</p>
+                    <p className="text-xs text-muted-text mt-0.5">{timeAgo(n.createdAt)}</p>
                   </div>
                 </button>
               ))

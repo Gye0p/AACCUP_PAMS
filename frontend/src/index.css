@@ -8,7 +8,8 @@
   --color-panel: #FFFFFF;
   --color-border: #DBE4F0;
   --color-ink: #18243A;
-  --color-muted: #718096;
+  --color-muted: #718096;        /* icons, borders, decorative — do NOT use for text <18px */
+  --color-muted-text: #5A6B82;   /* 5.44:1 on white — use for all small-text secondary labels */
   --color-warn: #F59E0B;
   --color-warn-text: #B45309;
   --color-ok: #198754;
