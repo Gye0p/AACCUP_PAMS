@@ -287,4 +287,59 @@ class ReopenTransitionTest extends ApiWebTestCase
             );
         }
     }
+
+    public function testReopenWithNullCreatedBySucceedsAndSkipsNullCreatorNotification(): void
+    {
+        $f     = $this->createBaseCycleFixture();
+        $admin = $this->createUser('ROLE_QUAMC_ADMIN');
+        $ia    = $this->createUser('ROLE_INTERNAL_ACCREDITOR');
+        $this->em->persist(
+            (new InternalAccreditorAssignment())
+                ->setInternalAccreditor($ia)
+                ->setProgram($f['program'])
+                ->setAreaAssignment($f['assignmentA'])
+        );
+
+        // Legacy or fixture activity with createdBy === null
+        $actWithIa   = $this->makeApprovedActivity($f['assignmentA'], 'Legacy null-creator activity (with IA)');
+        $actNoIa     = $this->makeApprovedActivity($f['assignmentB'], 'Legacy null-creator activity (no IA)');
+        self::assertNull($actWithIa->getCreatedBy());
+        self::assertNull($actNoIa->getCreatedBy());
+        $this->em->flush();
+
+        $adminToken = $this->login($admin->getEmail());
+
+        // Case 1: createdBy is null, area has an assigned IA -> 200, IA notified, no null-creator error
+        $respWithIa = $this->patchActivity($adminToken, (int) $actWithIa->getId(), [
+            'transition'   => 'reopen',
+            'reopenReason' => 'Reopening legacy activity with null creator.',
+        ]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_NEEDS_REVISION, $respWithIa['state'] ?? null);
+        self::assertNull($respWithIa['createdBy'] ?? null);
+        self::assertSame('Reopening legacy activity with null creator.', $respWithIa['reopenReason'] ?? null);
+
+        $iaToken  = $this->login($ia->getEmail());
+        $iaNotifs = array_values(array_filter(
+            $this->getCollection('/api/notifications', $iaToken),
+            static fn(array $n): bool => ($n['type'] ?? '') === Notification::TYPE_ACTIVITY_REOPENED
+        ));
+        self::assertCount(1, $iaNotifs, 'Assigned IA must still receive reopen notification when createdBy is null.');
+        self::assertStringContainsString('Reopening legacy activity with null creator.', $iaNotifs[0]['message'] ?? '');
+
+        // Case 2: createdBy is null AND area has no assigned IA -> 200, 0 notifications created, no failure
+        $respNoIa = $this->patchActivity($adminToken, (int) $actNoIa->getId(), [
+            'transition'   => 'reopen',
+            'reopenReason' => 'Reopening legacy activity with no recipients.',
+        ]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(ComplianceActivity::STATE_NEEDS_REVISION, $respNoIa['state'] ?? null);
+
+        /** @var EntityManagerInterface $activeEm */
+        $activeEm = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $totalReopenNotifs = $activeEm->getRepository(Notification::class)->findBy([
+            'type' => Notification::TYPE_ACTIVITY_REOPENED,
+        ]);
+        self::assertCount(1, $totalReopenNotifs, 'Only the assigned IA from Case 1 should have received a reopen notification.');
+    }
 }

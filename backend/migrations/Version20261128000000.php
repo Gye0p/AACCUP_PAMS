@@ -170,6 +170,7 @@ final class Version20261128000000 extends AbstractMigration
             DROP optional_areas_selected_by_id,
             DROP optional_areas_selected_at,
             DROP phase_one_cycle_id');
+        $this->addSql("DELETE FROM aaccup_area WHERE area_number IN ('LICENSURE', 'CONSORTIA')");
         $this->addSql('ALTER TABLE aaccup_area
             DROP framework,
             DROP code,
