@@ -99,9 +99,9 @@ export const deleteActivity = (id) => api.delete(`/compliance_activities/${id}`)
 
 // Evidence
 export const fetchEvidencesByActivity = (activityId) =>
-  fetchCollection(`/evidences?activity=${activityId}`)
+  fetchCollection(`/evidence?activity=${activityId}`)
 export const fetchEvidencesByArea = (areaAssignmentId) =>
-  fetchCollection(`/evidences?areaAssignment=${areaAssignmentId}`)
+  fetchCollection(`/evidence?areaAssignment=${areaAssignmentId}`)
 
 export const uploadEvidence = (activityId, file, originalName) => {
   const formData = new FormData()

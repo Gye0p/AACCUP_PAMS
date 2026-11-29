@@ -233,7 +233,7 @@ export default function ActivityFormPage() {
                 type="button"
                 onClick={() => handleTransition('submit')}
                 disabled={mutation.isPending}
-                className="border border-ok/30 bg-ok/5 text-ok font-medium text-sm px-4 py-2 rounded-md hover:bg-ok/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-ok/30 bg-ok/5 text-ok-text font-medium text-sm px-4 py-2 rounded-md hover:bg-ok/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Submit for review
               </button>

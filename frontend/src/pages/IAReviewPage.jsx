@@ -154,7 +154,7 @@ export default function IAReviewPage() {
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-ok">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
                   </svg>
-                  <span className="text-xs text-ok">IA review saved.</span>
+                  <span className="text-xs text-ok-text">IA review saved.</span>
                 </div>
               )}
 
@@ -240,7 +240,7 @@ function ActivityReviewCard({ activity: act, canReview, onTransition, isPending 
               <button
                 onClick={() => onTransition('approve')}
                 disabled={isPending}
-                className="text-xs font-medium text-ok border border-ok/30 bg-ok/5 hover:bg-ok/10 px-3 py-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="text-xs font-medium text-ok-text border border-ok/30 bg-ok/5 hover:bg-ok/10 px-3 py-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Approve
               </button>

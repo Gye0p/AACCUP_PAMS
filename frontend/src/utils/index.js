@@ -124,6 +124,6 @@ export const STATE_TEXT_CLASSES = {
   submitted: 'text-accent',
   under_review: 'text-warn-text',
   needs_revision: 'text-danger-text font-medium',
-  approved: 'text-ok',
-  completed: 'text-ok',
+  approved: 'text-ok-text',
+  completed: 'text-ok-text',
 }

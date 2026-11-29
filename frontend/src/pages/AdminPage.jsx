@@ -120,7 +120,7 @@ export default function AdminPage() {
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 text-ok">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
                 </svg>
-                <span className="text-xs text-ok">{successMsg}</span>
+                <span className="text-xs text-ok-text">{successMsg}</span>
               </div>
             )}
 
@@ -455,7 +455,7 @@ function InternalAccreditorAssignmentPanel() {
         <p className="text-xs text-muted-text mb-3">
           Set a new password directly for an authorized user.
         </p>
-        {resetMessage && <p className="text-xs text-ok mb-3">{resetMessage}</p>}
+        {resetMessage && <p className="text-xs text-ok-text mb-3">{resetMessage}</p>}
         <form
           className="space-y-3"
           onSubmit={(event) => {

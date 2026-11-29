@@ -25,13 +25,13 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Get(),
         new Post(
             security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_AREA_COORDINATOR') or is_granted('ROLE_QUAMC_ADMIN')",
-            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_AREA_COORDINATOR') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram())",
+            securityPostDenormalize: "is_granted('ACTIVITY_WRITE', object)",
         ),
         new Patch(
-            security: "is_granted('ROLE_PROGRAM_HEAD') or is_granted('ROLE_AREA_COORDINATOR') or is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_INTERNAL_ACCREDITOR')",
-            securityPostDenormalize: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_AREA_COORDINATOR') or (is_granted('ROLE_PROGRAM_HEAD') and object.getAreaAssignment().getCycle().getProgram() == user.getProgram()) or is_granted('ROLE_INTERNAL_ACCREDITOR')",
+            security: "is_granted('ACTIVITY_PATCH', object)",
+            securityPostDenormalize: "is_granted('ACTIVITY_PATCH', object)",
         ),
-        new Delete(security: "is_granted('ROLE_QUAMC_ADMIN') or is_granted('ROLE_PROGRAM_HEAD')"),
+        new Delete(security: "is_granted('ROLE_QUAMC_ADMIN') or (is_granted('ROLE_PROGRAM_HEAD') and is_granted('ACTIVITY_WRITE', object))"),
     ],
     normalizationContext: ['groups' => ['activity:read']],
     denormalizationContext: ['groups' => ['activity:write']],

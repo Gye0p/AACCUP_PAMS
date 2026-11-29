@@ -114,7 +114,7 @@ export default function EvidenceUploadPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
                 </svg>
                 <div>
-                  <p className="text-sm font-medium text-ok">Evidence uploaded</p>
+                  <p className="text-sm font-medium text-ok-text">Evidence uploaded</p>
                   <p className="text-xs text-muted-text mt-0.5">
                     <span className="font-medium text-ink">{successDetail.name}</span>
                     {successDetail.uploadedAt && (

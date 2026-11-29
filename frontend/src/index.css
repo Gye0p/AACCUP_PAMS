@@ -13,6 +13,7 @@
   --color-warn: #F59E0B;
   --color-warn-text: #B45309;
   --color-ok: #198754;
+  --color-ok-text: #157347;       /* 5.87:1 on white, >= 5.5:1 on surface/page — use for small approved/completed text */
   --color-danger: #EF4444;
   --color-danger-text: #C41C1C;
   --color-danger-soft: #FEF2F2;

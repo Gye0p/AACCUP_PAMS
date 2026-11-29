@@ -132,7 +132,7 @@ export default function CycleDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
           </svg>
           <div>
-            <p className="text-sm text-ok font-medium">Report saved</p>
+            <p className="text-sm text-ok-text font-medium">Report saved</p>
             <p className="text-xs text-muted-text mt-0.5">
               {reportSuccess.filename}, downloaded at {reportSuccess.at.toLocaleTimeString()}
             </p>
@@ -242,7 +242,7 @@ export function AreaAccordionItem({
   // IA status indicator — no filled pill, just text color
   const iaStatusText = {
     pending: { label: 'Pending', cls: 'text-muted-text' },
-    approved: { label: 'Approved', cls: 'text-ok' },
+    approved: { label: 'Approved', cls: 'text-ok-text' },
     needs_revision: { label: 'Needs revision', cls: 'text-danger-text' },
   }
   const iaDisplay = iaStatusText[aa.iaStatus] || iaStatusText.pending

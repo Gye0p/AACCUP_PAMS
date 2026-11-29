@@ -2,8 +2,11 @@
 
 namespace App\Security\Voter;
 
+use App\Entity\AreaAssignment;
 use App\Entity\ComplianceActivity;
 use App\Entity\User;
+use App\Repository\AreaCoordinatorAssignmentRepository;
+use App\Repository\InternalAccreditorAssignmentRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -12,10 +15,17 @@ class ComplianceActivityVoter extends Voter
     public const EDIT = 'EDIT_ACTIVITY';
     public const SUBMIT = 'SUBMIT_ACTIVITY';
     public const REVIEW = 'REVIEW_ACTIVITY';
+    public const WRITE = 'ACTIVITY_WRITE';
+    public const PATCH = 'ACTIVITY_PATCH';
+
+    public function __construct(
+        private AreaCoordinatorAssignmentRepository $acAssignmentRepository,
+        private InternalAccreditorAssignmentRepository $iaAssignmentRepository,
+    ) {}
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::EDIT, self::SUBMIT, self::REVIEW])
+        return in_array($attribute, [self::EDIT, self::SUBMIT, self::REVIEW, self::WRITE, self::PATCH], true)
             && $subject instanceof ComplianceActivity;
     }
 
@@ -30,35 +40,68 @@ class ComplianceActivityVoter extends Voter
         $activity = $subject;
 
         // QUAMC Admin can do anything
-        if (in_array('ROLE_QUAMC_ADMIN', $user->getRoles())) {
+        if (in_array('ROLE_QUAMC_ADMIN', $user->getRoles(), true)) {
             return true;
         }
 
+        $assignment = $activity->getAreaAssignment();
+        if (!$assignment instanceof AreaAssignment) {
+            return false;
+        }
+
         switch ($attribute) {
+            case self::WRITE:
+                return $this->canModifyInArea($user, $assignment);
+
+            case self::PATCH:
+                if ($this->canModifyInArea($user, $assignment)) {
+                    return true;
+                }
+
+                if (in_array('ROLE_INTERNAL_ACCREDITOR', $user->getRoles(), true)) {
+                    return $this->iaAssignmentRepository->findOneBy([
+                        'internalAccreditor' => $user,
+                        'areaAssignment' => $assignment,
+                    ]) !== null;
+                }
+
+                return false;
+
             case self::EDIT:
-                // Only Program Heads of the specific program can edit, and only if draft/needs_revision
-                if (in_array('ROLE_PROGRAM_HEAD', $user->getRoles()) && $user->getProgram()) {
-                    if ($activity->getAreaAssignment()->getCycle()->getProgram()->getId() === $user->getProgram()->getId()) {
-                        return in_array($activity->getState(), [ComplianceActivity::STATE_DRAFT, ComplianceActivity::STATE_NEEDS_REVISION]);
-                    }
+                // Program Heads (same program) or assigned Area Coordinators can edit draft/needs_revision
+                if ($this->canModifyInArea($user, $assignment)) {
+                    return in_array($activity->getState(), [ComplianceActivity::STATE_DRAFT, ComplianceActivity::STATE_NEEDS_REVISION], true);
                 }
                 break;
 
             case self::SUBMIT:
-                // Only Program Heads can submit
-                if (in_array('ROLE_PROGRAM_HEAD', $user->getRoles()) && $user->getProgram()) {
-                    if ($activity->getAreaAssignment()->getCycle()->getProgram()->getId() === $user->getProgram()->getId()) {
-                        return true; // Actual state transitions are handled by Workflow
-                    }
-                }
-                break;
+                return $this->canModifyInArea($user, $assignment);
 
             case self::REVIEW:
-                // Only Internal Accreditors can review, and only if assigned to this area
-                if (in_array('ROLE_INTERNAL_ACCREDITOR', $user->getRoles())) {
-                    return true; // We rely on the DataScopeExtension for read-level scoping, but here we just grant the capability.
+                if (in_array('ROLE_INTERNAL_ACCREDITOR', $user->getRoles(), true)) {
+                    return $this->iaAssignmentRepository->findOneBy([
+                        'internalAccreditor' => $user,
+                        'areaAssignment' => $assignment,
+                    ]) !== null;
                 }
                 break;
+        }
+
+        return false;
+    }
+
+    private function canModifyInArea(User $user, AreaAssignment $assignment): bool
+    {
+        $roles = $user->getRoles();
+        if (in_array('ROLE_PROGRAM_HEAD', $roles, true) && $user->getProgram() !== null) {
+            return $assignment->getCycle()?->getProgram() === $user->getProgram();
+        }
+
+        if (in_array('ROLE_AREA_COORDINATOR', $roles, true)) {
+            return $this->acAssignmentRepository->findOneBy([
+                'areaCoordinator' => $user,
+                'areaAssignment' => $assignment,
+            ]) !== null;
         }
 
         return false;
